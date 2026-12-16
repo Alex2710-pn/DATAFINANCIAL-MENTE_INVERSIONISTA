@@ -6,6 +6,7 @@
   <title>AlphaScope Pro | Mente Inversionista</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     body { background-color: #090d16; color: #f1f5f9; font-family: system-ui, -apple-system, sans-serif; }
     .card { background-color: #111827; border: 1px solid #1f2937; border-radius: 0.75rem; }
@@ -15,315 +16,372 @@
     .nav-inactive:hover { background-color: #1f2937; color: #f3f4f6; }
   </style>
 </head>
-<body class="min-h-screen flex flex-col md:flex-row">
+<body class="min-h-screen">
 
-  <!-- MENÚ LATERAL IZQUIERDO (SIDEBAR) -->
-  <aside class="w-full md:w-64 bg-gray-950 border-b md:border-b-0 md:border-r border-gray-800 flex flex-col justify-between shrink-0">
-    <div class="p-4">
-      <div class="flex items-center gap-3 pb-4 mb-4 border-b border-gray-800">
-        <div class="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center font-extrabold text-xl text-white shadow-lg shadow-blue-600/20">α</div>
+  <!-- PANTALLA DE ACCESO / REGISTRO (OBLIGATORIA ANTES DE ENTRAR) -->
+  <div id="authScreen" class="min-h-screen flex items-center justify-center p-4 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-blue-950/40 via-gray-950 to-gray-950">
+    <div class="card p-8 max-w-md w-full space-y-6 shadow-2xl">
+      <div class="text-center space-y-2">
+        <div class="w-12 h-12 rounded-2xl bg-blue-600 flex items-center justify-center font-extrabold text-2xl text-white mx-auto shadow-lg shadow-blue-600/30">α</div>
+        <h1 class="text-2xl font-bold text-white">AlphaScope <span class="text-blue-400">Pro</span></h1>
+        <p class="text-xs text-gray-400">Comunidad Mente Inversionista · Acceso para Miembros</p>
+      </div>
+
+      <!-- Botón Acceso con Google -->
+      <button onclick="loginWithGoogle()" type="button"
+        class="w-full flex items-center justify-center gap-3 bg-white hover:bg-gray-100 text-gray-900 font-semibold py-2.5 px-4 rounded-lg text-sm transition shadow">
+        <svg class="w-5 h-5" viewBox="0 0 24 24">
+          <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/>
+          <path fill="#34A853" d="M12 24c3.3 0 6.08-1.09 8.1-2.96l-3.88-3.05c-1.1.74-2.51 1.18-4.22 1.18-3.24 0-5.99-2.19-6.97-5.13H1.02v3.14C3.05 21.2 7.24 24 12 24z"/>
+          <path fill="#FBBC05" d="M5.03 14.04c-.25-.74-.39-1.54-.39-2.36 0-.82.14-1.62.39-2.36V6.18H1.02C.37 7.47 0 8.94 0 10.5s.37 3.03 1.02 4.32l4.01-3.14z"/>
+          <path fill="#EA4335" d="M12 4.75c1.79 0 3.41.62 4.68 1.82l3.51-3.51C18.07 1.19 15.3 0 12 0 7.24 0 3.05 2.8 1.02 6.82l4.01 3.14c.98-2.94 3.73-5.21 6.97-5.21z"/>
+        </svg>
+        <span>Continuar con Google</span>
+      </button>
+
+      <div class="relative flex py-1 items-center">
+        <div class="flex-grow border-t border-gray-800"></div>
+        <span class="flex-shrink mx-3 text-[11px] uppercase text-gray-500">o con tu correo</span>
+        <div class="flex-grow border-t border-gray-800"></div>
+      </div>
+
+      <!-- Selector Login / Registro -->
+      <div class="grid grid-cols-2 bg-gray-900 p-1 rounded-lg border border-gray-800 text-xs font-semibold">
+        <button id="authTabLogin" onclick="setAuthMode('login')" class="py-1.5 rounded-md bg-blue-600 text-white">Iniciar Sesión</button>
+        <button id="authTabRegister" onclick="setAuthMode('register')" class="py-1.5 rounded-md text-gray-400 hover:text-white">Crear Cuenta</button>
+      </div>
+
+      <form onsubmit="handleEmailAuth(event)" class="space-y-3.5">
         <div>
-          <h1 class="font-bold text-base leading-tight text-white">AlphaScope <span class="text-blue-400">Pro</span></h1>
-          <p class="text-[11px] text-gray-400">Mente Inversionista</p>
+          <label class="block text-xs text-gray-400 mb-1">Correo electrónico</label>
+          <input id="authEmail" type="email" required placeholder="tu@correo.com"
+            class="w-full bg-gray-900 border border-gray-700 rounded-lg px-3.5 py-2 text-sm text-white focus:outline-none focus:border-blue-500" />
         </div>
-      </div>
+        <div>
+          <label class="block text-xs text-gray-400 mb-1">Contraseña (mínimo 6 caracteres)</label>
+          <input id="authPassword" type="password" required minlength="6" placeholder="••••••••"
+            class="w-full bg-gray-900 border border-gray-700 rounded-lg px-3.5 py-2 text-sm text-white focus:outline-none focus:border-blue-500" />
+        </div>
+        <button id="authSubmitBtn" type="submit"
+          class="w-full bg-blue-600 hover:bg-blue-500 text-white font-semibold py-2.5 rounded-lg text-sm transition">
+          Entrar a la Plataforma
+        </button>
+      </form>
 
-      <p class="px-2 mb-2 text-[10px] font-semibold uppercase tracking-wider text-gray-500">Módulos de Análisis</p>
-      <nav class="flex md:flex-col gap-1.5 overflow-x-auto pb-2 md:pb-0">
-        <button onclick="switchTab('analisis')" id="btn-analisis" class="nav-item nav-active whitespace-nowrap">
-          <span>📊</span> <span>Análisis & Scoring</span>
-        </button>
-        <button onclick="switchTab('empresa')" id="btn-empresa" class="nav-item nav-inactive whitespace-nowrap">
-          <span>🏢</span> <span>Sobre la Empresa</span>
-        </button>
-        <button onclick="switchTab('portafolio')" id="btn-portafolio" class="nav-item nav-inactive whitespace-nowrap">
-          <span>💼</span> <span>Mi Portafolio</span>
-        </button>
-        <button onclick="switchTab('mercados')" id="btn-mercados" class="nav-item nav-inactive whitespace-nowrap">
-          <span>🌎</span> <span>Bolsas del Mundo</span>
-        </button>
-        <button onclick="switchTab('chat')" id="btn-chat" class="nav-item nav-inactive whitespace-nowrap">
-          <span>🤖</span> <span>Asesor IA</span>
-        </button>
-        <button onclick="switchTab('sugerencias')" id="btn-sugerencias" class="nav-item nav-inactive whitespace-nowrap">
-          <span>💡</span> <span>Sugerencias</span>
-        </button>
-      </nav>
+      <div id="authFeedback" class="hidden text-xs p-3 rounded-lg border"></div>
     </div>
+  </div>
 
-    <div class="p-4 border-t border-gray-800/80 hidden md:block">
-      <div id="apiStatusBadge" class="text-xs px-3 py-2 rounded-lg bg-amber-950/60 text-amber-300 border border-amber-800/60 text-center">
-        Conectando servidor...
+  <!-- APLICACIÓN PRINCIPAL (OCULTA HASTA INICIAR SESIÓN) -->
+  <div id="appShell" class="hidden min-h-screen flex flex-col md:flex-row">
+
+    <!-- MENÚ LATERAL IZQUIERDO (SIDEBAR) -->
+    <aside class="w-full md:w-64 bg-gray-950 border-b md:border-b-0 md:border-r border-gray-800 flex flex-col justify-between shrink-0">
+      <div class="p-4">
+        <div class="flex items-center gap-3 pb-4 mb-4 border-b border-gray-800">
+          <div class="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center font-extrabold text-xl text-white shadow-lg shadow-blue-600/20">α</div>
+          <div>
+            <h1 class="font-bold text-base leading-tight text-white">AlphaScope <span class="text-blue-400">Pro</span></h1>
+            <p class="text-[11px] text-gray-400">Mente Inversionista</p>
+          </div>
+        </div>
+
+        <p class="px-2 mb-2 text-[10px] font-semibold uppercase tracking-wider text-gray-500">Módulos de Análisis</p>
+        <nav class="flex md:flex-col gap-1.5 overflow-x-auto pb-2 md:pb-0">
+          <button onclick="switchTab('analisis')" id="btn-analisis" class="nav-item nav-active whitespace-nowrap">
+            <span>📊</span> <span>Análisis & Scoring</span>
+          </button>
+          <button onclick="switchTab('empresa')" id="btn-empresa" class="nav-item nav-inactive whitespace-nowrap">
+            <span>🏢</span> <span>Sobre la Empresa</span>
+          </button>
+          <button onclick="switchTab('portafolio')" id="btn-portafolio" class="nav-item nav-inactive whitespace-nowrap">
+            <span>💼</span> <span>Mi Portafolio</span>
+          </button>
+          <button onclick="switchTab('mercados')" id="btn-mercados" class="nav-item nav-inactive whitespace-nowrap">
+            <span>🌎</span> <span>Bolsas del Mundo</span>
+          </button>
+          <button onclick="switchTab('chat')" id="btn-chat" class="nav-item nav-inactive whitespace-nowrap">
+            <span>🤖</span> <span>Asesor IA</span>
+          </button>
+          <button onclick="switchTab('sugerencias')" id="btn-sugerencias" class="nav-item nav-inactive whitespace-nowrap">
+            <span>💡</span> <span>Sugerencias</span>
+          </button>
+        </nav>
       </div>
-      <p class="text-[10px] text-gray-500 mt-3 leading-relaxed">
-        Análisis fundamental cuantitativo. Uso educativo, no constituye asesoría financiera regulada.
-      </p>
+
+      <!-- Perfil del usuario autenticado y Cerrar Sesión -->
+      <div class="p-4 border-t border-gray-800/80 space-y-2.5">
+        <div class="bg-gray-900 border border-gray-800 rounded-lg p-2.5">
+          <p class="text-[10px] text-gray-400 uppercase">Sesión activa</p>
+          <p id="loggedUserEmail" class="text-xs font-semibold text-white truncate">usuario@correo.com</p>
+          <p id="cloudSyncStatus" class="text-[10px] text-emerald-400 mt-0.5">☁️ Portafolio sincronizado</p>
+        </div>
+        <div id="apiStatusBadge" class="text-[11px] px-3 py-1.5 rounded-lg bg-amber-950/60 text-amber-300 border border-amber-800/60 text-center">
+          Conectando servidor...
+        </div>
+        <button onclick="logoutUser()" class="w-full py-1.5 rounded-lg bg-rose-950/50 hover:bg-rose-900/60 text-rose-300 border border-rose-800/60 text-xs font-semibold transition">
+          Cerrar Sesión
+        </button>
+      </div>
+    </aside>
+
+    <!-- CONTENIDO PRINCIPAL DERECHO -->
+    <div class="flex-1 flex flex-col min-w-0">
+
+      <!-- Barra Superior con Autocompletado -->
+      <header class="bg-gray-950/90 border-b border-gray-800 px-6 py-4 sticky top-0 z-30 backdrop-blur">
+        <div class="max-w-6xl mx-auto flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
+          <div class="relative flex-1">
+            <div class="flex items-center bg-gray-900 border border-gray-700 rounded-lg px-3 focus-within:border-blue-500">
+              <span class="text-gray-400 text-sm mr-2">🔍</span>
+              <input id="tickerInput" type="text" value="MSFT" autocomplete="off"
+                placeholder="Escribe nombre o ticker (ej. Sea, Nvidia, Walmart, AAPL, WALMEX.MX)..."
+                oninput="handleSearchInput(this.value)"
+                onkeydown="if(event.key==='Enter'){ hideSuggestions(); analyzeTicker(); }"
+                class="w-full bg-transparent py-2 text-sm text-white focus:outline-none" />
+            </div>
+            <div id="autocompleteDropdown" class="hidden absolute left-0 right-0 mt-1 bg-gray-900 border border-gray-700 rounded-lg shadow-2xl z-50 max-h-64 overflow-y-auto divide-y divide-gray-800"></div>
+          </div>
+
+          <div class="flex gap-2">
+            <button onclick="hideSuggestions(); analyzeTicker()" id="analyzeBtn"
+              class="bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold px-5 py-2 rounded-lg transition">
+              Analizar Reportes
+            </button>
+            <button onclick="addCurrentToPortfolio()"
+              class="bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-700/50 text-sm font-medium px-4 py-2 rounded-lg transition">
+              + Portafolio
+            </button>
+          </div>
+        </div>
+
+        <div id="loadingNotice" class="max-w-6xl mx-auto hidden mt-2.5 text-xs text-blue-300">
+          Extrayendo estados financieros y calculando ratios teóricos...
+        </div>
+        <div id="errorNotice" class="max-w-6xl mx-auto hidden mt-2.5 text-xs text-red-300 bg-red-950/50 border border-red-800 rounded-lg p-2.5"></div>
+      </header>
+
+      <!-- ÁREA DE MÓDULOS -->
+      <main class="flex-1 p-6 max-w-6xl w-full mx-auto">
+
+        <!-- 1. ANÁLISIS Y SCORING -->
+        <div id="tab-analisis" class="space-y-6">
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="card p-6 flex flex-col justify-between">
+              <div>
+                <div class="flex justify-between items-start gap-2">
+                  <div>
+                    <span id="compExchange" class="text-[11px] px-2 py-0.5 rounded bg-gray-800 text-gray-300">NASDAQ</span>
+                    <h2 id="compName" class="text-xl font-bold mt-1.5 text-white">Microsoft Corporation</h2>
+                    <p id="compSector" class="text-xs text-gray-400">Technology</p>
+                  </div>
+                  <div class="text-right">
+                    <span class="text-xs text-gray-400">Precio</span>
+                    <p id="compPrice" class="text-2xl font-bold text-white">$438.50</p>
+                  </div>
+                </div>
+
+                <div class="mt-6 p-5 rounded-xl bg-gray-900 border border-gray-800 text-center">
+                  <p class="text-[11px] uppercase tracking-wider text-gray-400">Scoring Teórico Largo Plazo</p>
+                  <div class="flex items-baseline justify-center gap-1 my-1.5">
+                    <span id="totalScore" class="text-5xl font-extrabold text-emerald-400">84</span>
+                    <span class="text-gray-400 text-lg">/ 100</span>
+                  </div>
+                  <span id="verdictBadge" class="inline-block mt-1 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-950 text-emerald-300 border border-emerald-700">
+                    COMPRA FUERTE (Calidad a Largo Plazo)
+                  </span>
+                </div>
+              </div>
+
+              <div class="mt-5 pt-4 border-t border-gray-800 flex justify-between text-xs text-gray-400">
+                <span>Valor Intrínseco (DCF): <strong id="dcfValue" class="text-white">$455.00</strong></span>
+                <span>Margen Seguridad: <strong id="mosValue" class="text-emerald-400">+3.6%</strong></span>
+              </div>
+            </div>
+
+            <div class="card p-6 lg:col-span-2 flex flex-col justify-between">
+              <div>
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                  <h3 class="font-semibold text-base text-white">Desglose Gráfico de los 4 Pilares Fundamentales</h3>
+                  <span class="text-[11px] text-gray-400">Barras: Puntos obtenidos · Línea: Puntaje máximo</span>
+                </div>
+                <div class="h-56 w-full bg-gray-900/60 p-3 rounded-xl border border-gray-800">
+                  <canvas id="pillarsChart"></canvas>
+                </div>
+              </div>
+
+              <div class="mt-5 p-4 rounded-xl bg-gray-900 border border-gray-800">
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+                  <div>
+                    <h4 class="text-sm font-bold text-blue-400">Simulador de Horizonte y Conveniencia de Compra</h4>
+                    <p class="text-xs text-gray-400">Elige a cuántos años planeas mantener esta inversión</p>
+                  </div>
+                  <div class="flex items-center gap-3">
+                    <label class="text-xs text-gray-300">Monto ($):</label>
+                    <input id="simAmount" type="number" value="1000" min="100" step="100" oninput="updateHorizonSimulation()"
+                      class="w-24 bg-gray-950 border border-gray-700 rounded px-2.5 py-1 text-xs text-white" />
+                    <label class="text-xs text-gray-300">Años: <strong id="horizonYearsLabel" class="text-blue-400">5 años</strong></label>
+                    <input id="horizonYears" type="range" min="1" max="25" value="5" oninput="updateHorizonSimulation()"
+                      class="w-28 accent-blue-500 cursor-pointer" />
+                  </div>
+                </div>
+                <div id="horizonResultBox" class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card p-6">
+            <h3 class="font-semibold text-base mb-3 text-white">Métricas Clave Extraídas de Estados Financieros</h3>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm" id="metricsGrid"></div>
+          </div>
+        </div>
+
+        <!-- 2. SOBRE LA EMPRESA -->
+        <div id="tab-empresa" class="hidden space-y-6">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="card p-6">
+              <h3 class="text-blue-400 font-semibold text-xs uppercase tracking-wider mb-2">1. ¿Quién es la empresa?</h3>
+              <p id="aboutWho" class="text-sm text-gray-300 leading-relaxed"></p>
+            </div>
+            <div class="card p-6">
+              <h3 class="text-emerald-400 font-semibold text-xs uppercase tracking-wider mb-2">2. ¿Cómo gana dinero? (Modelo de Negocio)</h3>
+              <p id="aboutModel" class="text-sm text-gray-300 leading-relaxed"></p>
+            </div>
+            <div class="card p-6">
+              <h3 class="text-purple-400 font-semibold text-xs uppercase tracking-wider mb-2">3. Ventaja Competitiva (Moat) y Rivales</h3>
+              <p id="aboutMoat" class="text-sm text-gray-300 leading-relaxed"></p>
+            </div>
+            <div class="card p-6">
+              <h3 class="text-amber-400 font-semibold text-xs uppercase tracking-wider mb-2">4. ¿Cuánto vale vs. Precio de Mercado?</h3>
+              <p id="aboutValuation" class="text-sm text-gray-300 leading-relaxed"></p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. MI PORTAFOLIO -->
+        <div id="tab-portafolio" class="hidden space-y-6">
+          <div class="card p-6">
+            <div class="flex flex-wrap items-end justify-between gap-4 mb-6">
+              <div>
+                <h2 class="text-lg font-bold text-white">Gestión y Diagnóstico de Portafolio (En la Nube)</h2>
+                <p class="text-xs text-gray-400">Tu portafolio queda guardado en tu cuenta personal para consultarlo desde cualquier dispositivo.</p>
+              </div>
+              <div class="flex flex-wrap items-end gap-3">
+                <div>
+                  <label class="block text-xs text-gray-400 mb-1">Tu Edad</label>
+                  <input id="userAge" type="number" value="30" min="18" max="99" onchange="saveUserPortfolioToCloud()"
+                    class="w-20 bg-gray-900 border border-gray-700 rounded-lg px-3 py-1.5 text-sm" />
+                </div>
+                <div>
+                  <label class="block text-xs text-gray-400 mb-1">Perfil de Riesgo</label>
+                  <select id="riskProfile" onchange="saveUserPortfolioToCloud()" class="bg-gray-900 border border-gray-700 rounded-lg px-3 py-1.5 text-sm">
+                    <option value="conservador">Conservador</option>
+                    <option value="moderado" selected>Moderado</option>
+                    <option value="agresivo">Agresivo</option>
+                  </select>
+                </div>
+                <button onclick="refreshPortfolioPrices()" class="bg-gray-800 hover:bg-gray-700 px-3.5 py-1.5 rounded-lg text-sm font-medium">
+                  ↻ Actualizar Precios y Sectores
+                </button>
+                <button onclick="diagnosePortfolio()" class="bg-blue-600 hover:bg-blue-500 px-4 py-1.5 rounded-lg text-sm font-semibold">
+                  Diagnosticar
+                </button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 mb-4 bg-gray-900/70 p-3 rounded-lg border border-gray-800">
+              <input id="pTicker" placeholder="Ticker (ej. NVDA, SE)" class="bg-gray-950 border border-gray-700 rounded px-2.5 py-1.5 text-xs uppercase" />
+              <input id="pShares" type="number" step="any" placeholder="Títulos" class="bg-gray-950 border border-gray-700 rounded px-2.5 py-1.5 text-xs" />
+              <input id="pAvgPrice" type="number" step="any" placeholder="Costo Prom ($) (opcional)" class="bg-gray-950 border border-gray-700 rounded px-2.5 py-1.5 text-xs" />
+              <input id="pSector" placeholder="Sector (auto si lo dejas vacío)" class="bg-gray-950 border border-gray-700 rounded px-2.5 py-1.5 text-xs" />
+              <button onclick="manualAddHolding()" id="addHoldBtn" class="bg-emerald-600 hover:bg-emerald-500 rounded text-xs font-semibold py-1.5">
+                + Agregar Posición
+              </button>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-sm">
+                <thead class="text-xs text-gray-400 border-b border-gray-800">
+                  <tr>
+                    <th class="py-2">Ticker</th>
+                    <th class="py-2">Títulos</th>
+                    <th class="py-2">Costo Prom.</th>
+                    <th class="py-2">Precio Actual</th>
+                    <th class="py-2">Valor Total</th>
+                    <th class="py-2">Sector</th>
+                    <th class="py-2 text-right">Operar / Editar</th>
+                  </tr>
+                </thead>
+                <tbody id="portfolioBody" class="divide-y divide-gray-800/70"></tbody>
+              </table>
+            </div>
+
+            <div id="portfolioDiagnosisBox" class="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+            <div id="portfolioRecs" class="mt-4 space-y-2"></div>
+          </div>
+        </div>
+
+        <!-- 4. BOLSAS DEL MUNDO -->
+        <div id="tab-mercados" class="hidden space-y-6">
+          <div class="card p-6">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+              <div>
+                <h2 class="text-lg font-bold text-white">Bolsas Globales — Cotizaciones en Tiempo Real</h2>
+                <p class="text-xs text-gray-400">Haz clic en cualquier emisora para cargar su análisis fundamental completo.</p>
+              </div>
+              <button onclick="loadGlobalQuotes()" class="bg-blue-600 hover:bg-blue-500 px-3.5 py-1.5 rounded-lg text-xs font-semibold">
+                ↻ Actualizar Cotizaciones
+              </button>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-5" id="globalMarketsGrid"></div>
+          </div>
+        </div>
+
+        <!-- 5. ASESOR IA -->
+        <div id="tab-chat" class="hidden">
+          <div class="card p-6 flex flex-col h-[560px]">
+            <div class="flex justify-between items-center pb-3 border-b border-gray-800">
+              <div>
+                <h2 class="font-bold text-base text-white">Asesor Teórico de Inversiones</h2>
+                <p class="text-xs text-gray-400">Respuestas estructuradas bajo el contexto de la acción en pantalla y tu portafolio.</p>
+              </div>
+              <span class="text-xs px-2.5 py-1 rounded bg-blue-950 text-blue-300 border border-blue-800">Gemini IA</span>
+            </div>
+
+            <div id="chatMessages" class="flex-1 overflow-y-auto py-4 space-y-4 text-sm">
+              <div class="bg-gray-900 border border-gray-800 rounded-xl p-4 max-w-3xl text-gray-200 leading-relaxed">
+                <h4 class="font-bold text-blue-400 text-xs uppercase tracking-wider mb-1">Asesor Listo</h4>
+                Tengo cargado el análisis fundamental de la empresa actual y tu portafolio. Pregúntame sobre valuación, ventajas competitivas, riesgos o cómo encaja en tu estrategia.
+              </div>
+            </div>
+
+            <div class="pt-3 border-t border-gray-800 flex gap-2">
+              <input id="chatInput" type="text" maxlength="1400" placeholder="Ej. Analiza si esta empresa tiene ventaja competitiva y qué riesgos vigilar..."
+                onkeydown="if(event.key==='Enter') sendChat()"
+                class="flex-1 bg-gray-900 border border-gray-700 rounded-lg px-3.5 py-2 text-sm focus:outline-none focus:border-blue-500" />
+              <button onclick="sendChat()" class="bg-blue-600 hover:bg-blue-500 px-5 py-2 rounded-lg text-sm font-semibold">
+                Enviar
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 6. SUGERENCIAS -->
+        <div id="tab-sugerencias" class="hidden space-y-6">
+          <div class="card p-6">
+            <h2 class="text-lg font-bold mb-1 text-white">Sugerencias de la Comunidad</h2>
+            <p class="text-xs text-gray-400 mb-4">Propón nuevas métricas o herramientas; las ideas más votadas se integran primero.</p>
+            <div class="flex gap-2 mb-6">
+              <input id="suggestionInput" type="text" placeholder="Escribe tu sugerencia..."
+                class="flex-1 bg-gray-900 border border-gray-700 rounded-lg px-3.5 py-2 text-sm" />
+              <button onclick="addSuggestion()" class="bg-blue-600 hover:bg-blue-500 px-4 py-2 rounded-lg text-sm font-semibold">Publicar</button>
+            </div>
+            <div id="suggestionsList" class="space-y-3"></div>
+          </div>
+        </div>
+
+      </main>
     </div>
-  </aside>
-
-  <!-- CONTENIDO PRINCIPAL DERECHO -->
-  <div class="flex-1 flex flex-col min-w-0">
-
-    <!-- Barra Superior con Autocompletado -->
-    <header class="bg-gray-950/90 border-b border-gray-800 px-6 py-4 sticky top-0 z-30 backdrop-blur">
-      <div class="max-w-6xl mx-auto flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
-        <div class="relative flex-1">
-          <div class="flex items-center bg-gray-900 border border-gray-700 rounded-lg px-3 focus-within:border-blue-500">
-            <span class="text-gray-400 text-sm mr-2">🔍</span>
-            <input id="tickerInput" type="text" value="MSFT" autocomplete="off"
-              placeholder="Escribe nombre o ticker (ej. Sea, Nvidia, Walmart, AAPL, WALMEX.MX)..."
-              oninput="handleSearchInput(this.value)"
-              onkeydown="if(event.key==='Enter'){ hideSuggestions(); analyzeTicker(); }"
-              class="w-full bg-transparent py-2 text-sm text-white focus:outline-none" />
-          </div>
-          <!-- Lista desplegable de autocompletado -->
-          <div id="autocompleteDropdown" class="hidden absolute left-0 right-0 mt-1 bg-gray-900 border border-gray-700 rounded-lg shadow-2xl z-50 max-h-64 overflow-y-auto divide-y divide-gray-800"></div>
-        </div>
-
-        <div class="flex gap-2">
-          <button onclick="hideSuggestions(); analyzeTicker()" id="analyzeBtn"
-            class="bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold px-5 py-2 rounded-lg transition">
-            Analizar Reportes
-          </button>
-          <button onclick="addCurrentToPortfolio()"
-            class="bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-700/50 text-sm font-medium px-4 py-2 rounded-lg transition">
-            + Portafolio
-          </button>
-        </div>
-      </div>
-
-      <div id="loadingNotice" class="max-w-6xl mx-auto hidden mt-2.5 text-xs text-blue-300">
-        Extrayendo estados financieros y calculando ratios teóricos...
-      </div>
-      <div id="errorNotice" class="max-w-6xl mx-auto hidden mt-2.5 text-xs text-red-300 bg-red-950/50 border border-red-800 rounded-lg p-2.5"></div>
-    </header>
-
-    <!-- ÁREA DE MÓDULOS -->
-    <main class="flex-1 p-6 max-w-6xl w-full mx-auto">
-
-      <!-- 1. ANÁLISIS Y SCORING -->
-      <div id="tab-analisis" class="space-y-6">
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <!-- Tarjeta de Veredicto -->
-          <div class="card p-6 flex flex-col justify-between">
-            <div>
-              <div class="flex justify-between items-start gap-2">
-                <div>
-                  <span id="compExchange" class="text-[11px] px-2 py-0.5 rounded bg-gray-800 text-gray-300">NASDAQ</span>
-                  <h2 id="compName" class="text-xl font-bold mt-1.5 text-white">Microsoft Corporation</h2>
-                  <p id="compSector" class="text-xs text-gray-400">Technology</p>
-                </div>
-                <div class="text-right">
-                  <span class="text-xs text-gray-400">Precio</span>
-                  <p id="compPrice" class="text-2xl font-bold text-white">$438.50</p>
-                </div>
-              </div>
-
-              <div class="mt-6 p-5 rounded-xl bg-gray-900 border border-gray-800 text-center">
-                <p class="text-[11px] uppercase tracking-wider text-gray-400">Scoring Teórico Largo Plazo</p>
-                <div class="flex items-baseline justify-center gap-1 my-1.5">
-                  <span id="totalScore" class="text-5xl font-extrabold text-emerald-400">84</span>
-                  <span class="text-gray-400 text-lg">/ 100</span>
-                </div>
-                <span id="verdictBadge" class="inline-block mt-1 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-950 text-emerald-300 border border-emerald-700">
-                  COMPRA FUERTE (Calidad a Largo Plazo)
-                </span>
-              </div>
-            </div>
-
-            <div class="mt-5 pt-4 border-t border-gray-800 flex justify-between text-xs text-gray-400">
-              <span>Valor Intrínseco (DCF): <strong id="dcfValue" class="text-white">$455.00</strong></span>
-              <span>Margen Seguridad: <strong id="mosValue" class="text-emerald-400">+3.6%</strong></span>
-            </div>
-          </div>
-
-          <!-- Gráfica de Barras + Línea con Puntos + Simulador de Horizonte -->
-          <div class="card p-6 lg:col-span-2 flex flex-col justify-between">
-            <div>
-              <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-                <h3 class="font-semibold text-base text-white">Desglose Gráfico de los 4 Pilares Fundamentales</h3>
-                <span class="text-[11px] text-gray-400">Barras: Puntos obtenidos · Línea: Puntaje máximo</span>
-              </div>
-              <div class="h-56 w-full bg-gray-900/60 p-3 rounded-xl border border-gray-800">
-                <canvas id="pillarsChart"></canvas>
-              </div>
-            </div>
-
-            <!-- Simulador de Horizonte en Años y Conveniencia de Compra -->
-            <div class="mt-5 p-4 rounded-xl bg-gray-900 border border-gray-800">
-              <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
-                <div>
-                  <h4 class="text-sm font-bold text-blue-400">Simulador de Horizonte y Conveniencia de Compra</h4>
-                  <p class="text-xs text-gray-400">Elige a cuántos años planeas mantener esta inversión</p>
-                </div>
-                <div class="flex items-center gap-3">
-                  <label class="text-xs text-gray-300">Monto ($):</label>
-                  <input id="simAmount" type="number" value="1000" min="100" step="100" oninput="updateHorizonSimulation()"
-                    class="w-24 bg-gray-950 border border-gray-700 rounded px-2.5 py-1 text-xs text-white" />
-                  <label class="text-xs text-gray-300">Años: <strong id="horizonYearsLabel" class="text-blue-400">5 años</strong></label>
-                  <input id="horizonYears" type="range" min="1" max="25" value="5" oninput="updateHorizonSimulation()"
-                    class="w-28 accent-blue-500 cursor-pointer" />
-                </div>
-              </div>
-              <div id="horizonResultBox" class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs"></div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Métricas Clave Extraídas -->
-        <div class="card p-6">
-          <h3 class="font-semibold text-base mb-3 text-white">Métricas Clave Extraídas de Estados Financieros</h3>
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm" id="metricsGrid"></div>
-        </div>
-      </div>
-
-      <!-- 2. SOBRE LA EMPRESA (SIN CAMBIOS) -->
-      <div id="tab-empresa" class="hidden space-y-6">
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div class="card p-6">
-            <h3 class="text-blue-400 font-semibold text-xs uppercase tracking-wider mb-2">1. ¿Quién es la empresa?</h3>
-            <p id="aboutWho" class="text-sm text-gray-300 leading-relaxed"></p>
-          </div>
-          <div class="card p-6">
-            <h3 class="text-emerald-400 font-semibold text-xs uppercase tracking-wider mb-2">2. ¿Cómo gana dinero? (Modelo de Negocio)</h3>
-            <p id="aboutModel" class="text-sm text-gray-300 leading-relaxed"></p>
-          </div>
-          <div class="card p-6">
-            <h3 class="text-purple-400 font-semibold text-xs uppercase tracking-wider mb-2">3. Ventaja Competitiva (Moat) y Rivales</h3>
-            <p id="aboutMoat" class="text-sm text-gray-300 leading-relaxed"></p>
-          </div>
-          <div class="card p-6">
-            <h3 class="text-amber-400 font-semibold text-xs uppercase tracking-wider mb-2">4. ¿Cuánto vale vs. Precio de Mercado?</h3>
-            <p id="aboutValuation" class="text-sm text-gray-300 leading-relaxed"></p>
-          </div>
-        </div>
-      </div>
-
-      <!-- 3. MI PORTAFOLIO (COMPRAR, VENDER, EDITAR Y SECTOR AUTOMÁTICO) -->
-      <div id="tab-portafolio" class="hidden space-y-6">
-        <div class="card p-6">
-          <div class="flex flex-wrap items-end justify-between gap-4 mb-6">
-            <div>
-              <h2 class="text-lg font-bold text-white">Gestión y Diagnóstico de Portafolio</h2>
-              <p class="text-xs text-gray-400">Compra, vende o edita tus posiciones; el sector y precio se extraen automáticamente al agregar.</p>
-            </div>
-            <div class="flex flex-wrap items-end gap-3">
-              <div>
-                <label class="block text-xs text-gray-400 mb-1">Tu Edad</label>
-                <input id="userAge" type="number" value="30" min="18" max="99"
-                  class="w-20 bg-gray-900 border border-gray-700 rounded-lg px-3 py-1.5 text-sm" />
-              </div>
-              <div>
-                <label class="block text-xs text-gray-400 mb-1">Perfil de Riesgo</label>
-                <select id="riskProfile" class="bg-gray-900 border border-gray-700 rounded-lg px-3 py-1.5 text-sm">
-                  <option value="conservador">Conservador</option>
-                  <option value="moderado" selected>Moderado</option>
-                  <option value="agresivo">Agresivo</option>
-                </select>
-              </div>
-              <button onclick="refreshPortfolioPrices()" class="bg-gray-800 hover:bg-gray-700 px-3.5 py-1.5 rounded-lg text-sm font-medium">
-                ↻ Actualizar Precios y Sectores
-              </button>
-              <button onclick="diagnosePortfolio()" class="bg-blue-600 hover:bg-blue-500 px-4 py-1.5 rounded-lg text-sm font-semibold">
-                Diagnosticar
-              </button>
-            </div>
-          </div>
-
-          <!-- Formulario rápido para agregar posición (extrae sector y precio si no los pones) -->
-          <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 mb-4 bg-gray-900/70 p-3 rounded-lg border border-gray-800">
-            <input id="pTicker" placeholder="Ticker (ej. NVDA, SE)" class="bg-gray-950 border border-gray-700 rounded px-2.5 py-1.5 text-xs uppercase" />
-            <input id="pShares" type="number" step="any" placeholder="Títulos" class="bg-gray-950 border border-gray-700 rounded px-2.5 py-1.5 text-xs" />
-            <input id="pAvgPrice" type="number" step="any" placeholder="Costo Prom ($) (opcional)" class="bg-gray-950 border border-gray-700 rounded px-2.5 py-1.5 text-xs" />
-            <input id="pSector" placeholder="Sector (auto si lo dejas vacío)" class="bg-gray-950 border border-gray-700 rounded px-2.5 py-1.5 text-xs" />
-            <button onclick="manualAddHolding()" id="addHoldBtn" class="bg-emerald-600 hover:bg-emerald-500 rounded text-xs font-semibold py-1.5">
-              + Agregar Posición
-            </button>
-          </div>
-
-          <!-- Tabla con botones de Comprar, Vender y Editar -->
-          <div class="overflow-x-auto">
-            <table class="w-full text-left text-sm">
-              <thead class="text-xs text-gray-400 border-b border-gray-800">
-                <tr>
-                  <th class="py-2">Ticker</th>
-                  <th class="py-2">Títulos</th>
-                  <th class="py-2">Costo Prom.</th>
-                  <th class="py-2">Precio Actual</th>
-                  <th class="py-2">Valor Total</th>
-                  <th class="py-2">Sector</th>
-                  <th class="py-2 text-right">Operar / Editar</th>
-                </tr>
-              </thead>
-              <tbody id="portfolioBody" class="divide-y divide-gray-800/70"></tbody>
-            </table>
-          </div>
-
-          <div id="portfolioDiagnosisBox" class="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
-          <div id="portfolioRecs" class="mt-4 space-y-2"></div>
-        </div>
-      </div>
-
-      <!-- 4. BOLSAS DEL MUNDO CON COTIZACIÓN EN TIEMPO REAL -->
-      <div id="tab-mercados" class="hidden space-y-6">
-        <div class="card p-6">
-          <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
-            <div>
-              <h2 class="text-lg font-bold text-white">Bolsas Globales — Cotizaciones en Tiempo Real</h2>
-              <p class="text-xs text-gray-400">Haz clic en cualquier emisora para cargar su análisis fundamental completo.</p>
-            </div>
-            <button onclick="loadGlobalQuotes()" class="bg-blue-600 hover:bg-blue-500 px-3.5 py-1.5 rounded-lg text-xs font-semibold">
-              ↻ Actualizar Cotizaciones
-            </button>
-          </div>
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-5" id="globalMarketsGrid"></div>
-        </div>
-      </div>
-
-      <!-- 5. ASESOR IA CON FORMATO ORDENADO -->
-      <div id="tab-chat" class="hidden">
-        <div class="card p-6 flex flex-col h-[560px]">
-          <div class="flex justify-between items-center pb-3 border-b border-gray-800">
-            <div>
-              <h2 class="font-bold text-base text-white">Asesor Teórico de Inversiones</h2>
-              <p class="text-xs text-gray-400">Respuestas estructuradas bajo el contexto de la acción en pantalla y tu portafolio.</p>
-            </div>
-            <span class="text-xs px-2.5 py-1 rounded bg-blue-950 text-blue-300 border border-blue-800">Gemini IA</span>
-          </div>
-
-          <div id="chatMessages" class="flex-1 overflow-y-auto py-4 space-y-4 text-sm">
-            <div class="bg-gray-900 border border-gray-800 rounded-xl p-4 max-w-3xl text-gray-200 leading-relaxed">
-              <h4 class="font-bold text-blue-400 text-xs uppercase tracking-wider mb-1">Asesor Listo</h4>
-              Tengo cargado el análisis fundamental de la empresa actual y tu portafolio. Pregúntame sobre valuación, ventajas competitivas, riesgos o cómo encaja en tu estrategia.
-            </div>
-          </div>
-
-          <div class="pt-3 border-t border-gray-800 flex gap-2">
-            <input id="chatInput" type="text" maxlength="1400" placeholder="Ej. Analiza si esta empresa tiene ventaja competitiva y qué riesgos vigilar..."
-              onkeydown="if(event.key==='Enter') sendChat()"
-              class="flex-1 bg-gray-900 border border-gray-700 rounded-lg px-3.5 py-2 text-sm focus:outline-none focus:border-blue-500" />
-            <button onclick="sendChat()" class="bg-blue-600 hover:bg-blue-500 px-5 py-2 rounded-lg text-sm font-semibold">
-              Enviar
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <!-- 6. SUGERENCIAS -->
-      <div id="tab-sugerencias" class="hidden space-y-6">
-        <div class="card p-6">
-          <h2 class="text-lg font-bold mb-1 text-white">Sugerencias de la Comunidad</h2>
-          <p class="text-xs text-gray-400 mb-4">Propón nuevas métricas, mercados o herramientas para integrar en futuras versiones.</p>
-          <div class="flex gap-2 mb-6">
-            <input id="suggestionInput" type="text" placeholder="Escribe tu sugerencia..."
-              class="flex-1 bg-gray-900 border border-gray-700 rounded-lg px-3.5 py-2 text-sm" />
-            <button onclick="addSuggestion()" class="bg-blue-600 hover:bg-blue-500 px-4 py-2 rounded-lg text-sm font-semibold">Publicar</button>
-          </div>
-          <div id="suggestionsList" class="space-y-3"></div>
-        </div>
-      </div>
-
-    </main>
   </div>
 
   <!-- MODAL PARA COMPRAR / VENDER / EDITAR POSICIÓN -->
@@ -355,8 +413,19 @@
   </div>
 
   <script>
+    // =========================================================================
+    // CONFIGURA AQUÍ TUS CREDENCIALES DE SUPABASE (Project Settings -> API)
+    // =========================================================================
+    const SUPABASE_URL = "PEGA_AQUI_TU_SUPABASE_PROJECT_URL";
+    const SUPABASE_ANON_KEY = "PEGA_AQUI_TU_SUPABASE_ANON_PUBLIC_KEY";
     const API_BASE_URL = "https://alphascope-backend-ut8s.onrender.com";
 
+    const sb = (SUPABASE_URL.startsWith("http"))
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+      : null;
+
+    let currentUser = null;
+    let authMode = "login";
     let currentAnalysis = null;
     let lastDiagnosis = null;
     let chatHistory = [];
@@ -364,16 +433,12 @@
     let searchTimer = null;
     let activeTrade = { idx: -1, mode: "buy" };
 
-    let holdings = JSON.parse(localStorage.getItem("alphascope_holdings")) || [
+    let holdings = [
       { ticker: "MSFT", shares: 5, avg_price: 390, current_price: 438.5, sector: "Technology", beta: 0.95 },
       { ticker: "KO", shares: 20, avg_price: 58, current_price: 63.8, sector: "Consumer Defensive", beta: 0.60 }
     ];
 
-    let suggestions = JSON.parse(localStorage.getItem("alphascope_suggestions")) || [
-      { id: 1, text: "Integrar valuación especializada para FIBRAs (FFO / AFFO y Dividend Yield)", votes: 14 },
-      { id: 2, text: "Comparador lado a lado de hasta 3 empresas del mismo sector", votes: 9 },
-      { id: 3, text: "Alertas cuando una empresa de calidad caiga por debajo de su Valor Intrínseco DCF", votes: 7 }
-    ];
+    let suggestions = [];
 
     const globalExchanges = [
       { region: "Norteamérica", markets: "NYSE · NASDAQ · TSX · BMV (México)", samples: ["MSFT", "AAPL", "NVDA", "V", "KO", "WALMEX.MX"] },
@@ -381,6 +446,200 @@
       { region: "Asia y Emergentes", markets: "TSE (Tokio) · HKEX · B3 (Brasil)", samples: ["TSM", "SE", "MELI", "NU"] }
     ];
 
+    // --- AUTENTICACIÓN (EMAIL/CONTRASEÑA + GOOGLE) ---
+    function setAuthMode(mode) {
+      authMode = mode;
+      const loginTab = document.getElementById("authTabLogin");
+      const regTab = document.getElementById("authTabRegister");
+      const submitBtn = document.getElementById("authSubmitBtn");
+
+      if (mode === "login") {
+        loginTab.className = "py-1.5 rounded-md bg-blue-600 text-white";
+        regTab.className = "py-1.5 rounded-md text-gray-400 hover:text-white";
+        submitBtn.textContent = "Entrar a la Plataforma";
+      } else {
+        regTab.className = "py-1.5 rounded-md bg-blue-600 text-white";
+        loginTab.className = "py-1.5 rounded-md text-gray-400 hover:text-white";
+        submitBtn.textContent = "Registrarme y Entrar";
+      }
+      document.getElementById("authFeedback").classList.add("hidden");
+    }
+
+    function showAuthFeedback(msg, isError = true) {
+      const box = document.getElementById("authFeedback");
+      box.textContent = msg;
+      box.className = isError
+        ? "text-xs p-3 rounded-lg border bg-red-950/60 border-red-800 text-red-200"
+        : "text-xs p-3 rounded-lg border bg-emerald-950/60 border-emerald-800 text-emerald-200";
+      box.classList.remove("hidden");
+    }
+
+    async function handleEmailAuth(e) {
+      e.preventDefault();
+      if (!sb) {
+        showAuthFeedback("Falta pegar SUPABASE_URL y SUPABASE_ANON_KEY en index.html.");
+        return;
+      }
+      const email = document.getElementById("authEmail").value.trim();
+      const password = document.getElementById("authPassword").value;
+
+      if (authMode === "register") {
+        const { data, error } = await sb.auth.signUp({ email, password });
+        if (error) {
+          showAuthFeedback(error.message);
+        } else if (data.session) {
+          onUserLoggedIn(data.session.user);
+        } else {
+          showAuthFeedback("Cuenta creada. Revisa tu bandeja de correo para confirmar tu cuenta y luego inicia sesión.", false);
+        }
+      } else {
+        const { data, error } = await sb.auth.signInWithPassword({ email, password });
+        if (error) {
+          showAuthFeedback("Correo o contraseña incorrectos: " + error.message);
+        } else if (data.user) {
+          onUserLoggedIn(data.user);
+        }
+      }
+    }
+
+    async function loginWithGoogle() {
+      if (!sb) {
+        showAuthFeedback("Falta pegar SUPABASE_URL y SUPABASE_ANON_KEY en index.html.");
+        return;
+      }
+      const { error } = await sb.auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo: window.location.origin + window.location.pathname }
+      });
+      if (error) showAuthFeedback("Error al iniciar con Google: " + error.message);
+    }
+
+    async function logoutUser() {
+      if (sb) await sb.auth.signOut();
+      currentUser = null;
+      document.getElementById("appShell").classList.add("hidden");
+      document.getElementById("authScreen").classList.remove("hidden");
+    }
+
+    async function initAuth() {
+      if (!sb) return;
+      const { data: { session } } = await sb.auth.getSession();
+      if (session && session.user) {
+        onUserLoggedIn(session.user);
+      }
+      sb.auth.onAuthStateChange((_event, session) => {
+        if (session && session.user) {
+          onUserLoggedIn(session.user);
+        }
+      });
+    }
+
+    async function onUserLoggedIn(user) {
+      if (currentUser && currentUser.id === user.id) return;
+      currentUser = user;
+
+      document.getElementById("loggedUserEmail").textContent = user.email || "Miembro AlphaScope";
+      document.getElementById("authScreen").classList.add("hidden");
+      document.getElementById("appShell").classList.remove("hidden");
+
+      await loadUserPortfolioFromCloud();
+      await loadSuggestionsFromCloud();
+
+      checkBackendHealth();
+      renderMarkets();
+      renderPortfolioTable();
+      analyzeTicker("MSFT");
+      diagnosePortfolio();
+    }
+
+    // --- SINCRONIZACIÓN DE PORTAFOLIO EN SUPABASE ---
+    async function loadUserPortfolioFromCloud() {
+      if (!sb || !currentUser) return;
+      const { data } = await sb
+        .from("user_portfolios")
+        .select("*")
+        .eq("user_id", currentUser.id)
+        .maybeSingle();
+
+      if (data) {
+        document.getElementById("userAge").value = data.age || 30;
+        document.getElementById("riskProfile").value = data.risk_tolerance || "moderado";
+        if (Array.isArray(data.holdings)) holdings = data.holdings;
+      } else {
+        await saveUserPortfolioToCloud();
+      }
+    }
+
+    async function saveUserPortfolioToCloud() {
+      if (!sb || !currentUser) return;
+      const statusEl = document.getElementById("cloudSyncStatus");
+      statusEl.textContent = "⏳ Guardando en la nube...";
+      const age = parseInt(document.getElementById("userAge").value || "30", 10);
+      const risk_tolerance = document.getElementById("riskProfile").value;
+
+      const { error } = await sb.from("user_portfolios").upsert({
+        user_id: currentUser.id,
+        age,
+        risk_tolerance,
+        holdings,
+        updated_at: new Date().toISOString()
+      });
+
+      statusEl.textContent = error ? "⚠️ Error al sincronizar" : "☁️ Portafolio sincronizado";
+    }
+
+    // --- SUGERENCIAS EN LA NUBE ---
+    async function loadSuggestionsFromCloud() {
+      if (!sb) return;
+      const { data } = await sb
+        .from("community_suggestions")
+        .select("*")
+        .order("votes", { ascending: false });
+      if (data) {
+        suggestions = data;
+        renderSuggestions();
+      }
+    }
+
+    function renderSuggestions() {
+      const box = document.getElementById("suggestionsList");
+      if (!suggestions.length) {
+        box.innerHTML = `<p class="text-xs text-gray-500">Aún no hay sugerencias publicadas. ¡Sé el primero en proponer una mejora!</p>`;
+        return;
+      }
+      box.innerHTML = suggestions.map((s) => `
+        <div class="flex items-center justify-between bg-gray-900 p-3.5 rounded-lg border border-gray-800">
+          <div>
+            <p class="text-sm text-gray-200">${s.text}</p>
+            <p class="text-[10px] text-gray-500 mt-0.5">Propuesto por ${s.author_email || "Miembro"}</p>
+          </div>
+          <button onclick="voteSuggestion(${s.id}, ${s.votes})" class="px-3 py-1 rounded-lg bg-gray-800 hover:bg-blue-600 text-xs font-semibold">
+            ▲ Votar (${s.votes})
+          </button>
+        </div>`).join("");
+    }
+
+    async function addSuggestion() {
+      const inp = document.getElementById("suggestionInput");
+      const text = inp.value.trim();
+      if (!text || !sb || !currentUser) return;
+      inp.value = "";
+      await sb.from("community_suggestions").insert({
+        user_id: currentUser.id,
+        author_email: currentUser.email,
+        text,
+        votes: 1
+      });
+      await loadSuggestionsFromCloud();
+    }
+
+    async function voteSuggestion(id, currentVotes) {
+      if (!sb) return;
+      await sb.from("community_suggestions").update({ votes: currentVotes + 1 }).eq("id", id);
+      await loadSuggestionsFromCloud();
+    }
+
+    // --- NAVEGACIÓN Y ANÁLISIS ---
     function switchTab(tabId) {
       ["analisis", "empresa", "portafolio", "mercados", "chat", "sugerencias"].forEach(id => {
         document.getElementById("tab-" + id).classList.add("hidden");
@@ -396,23 +655,16 @@
       if (tabId === "mercados") loadGlobalQuotes();
     }
 
-    // --- 1. AUTOCOMPLETADO EN BUSCADOR ---
     function handleSearchInput(val) {
       clearTimeout(searchTimer);
       const q = val.trim();
-      if (q.length < 2) {
-        hideSuggestions();
-        return;
-      }
+      if (q.length < 2) { hideSuggestions(); return; }
       searchTimer = setTimeout(async () => {
         try {
           const res = await fetch(`${API_BASE_URL}/api/search?q=${encodeURIComponent(q)}`);
           const data = await res.json();
           const drop = document.getElementById("autocompleteDropdown");
-          if (!data.results || !data.results.length) {
-            hideSuggestions();
-            return;
-          }
+          if (!data.results || !data.results.length) { hideSuggestions(); return; }
           drop.innerHTML = data.results.map(item => `
             <button type="button" onclick="selectSuggestion('${item.symbol}')"
               class="w-full px-4 py-2.5 text-left hover:bg-gray-800 flex items-center justify-between gap-2 text-xs">
@@ -423,9 +675,7 @@
               <span class="text-[10px] px-2 py-0.5 rounded bg-gray-950 text-gray-400 border border-gray-800">${item.exchange}</span>
             </button>`).join("");
           drop.classList.remove("hidden");
-        } catch (e) {
-          hideSuggestions();
-        }
+        } catch (e) { hideSuggestions(); }
       }, 280);
     }
 
@@ -440,9 +690,7 @@
     }
 
     document.addEventListener("click", (e) => {
-      if (!e.target.closest("#tickerInput") && !e.target.closest("#autocompleteDropdown")) {
-        hideSuggestions();
-      }
+      if (!e.target.closest("#tickerInput") && !e.target.closest("#autocompleteDropdown")) hideSuggestions();
     });
 
     async function checkBackendHealth() {
@@ -453,11 +701,10 @@
         const data = await res.json();
         if (data.status === "ok") {
           badge.textContent = "🟢 Backend Live Conectado";
-          badge.className = "text-xs px-3 py-2 rounded-lg bg-emerald-950/70 text-emerald-300 border border-emerald-700/70 text-center";
+          badge.className = "text-[11px] px-3 py-1.5 rounded-lg bg-emerald-950/70 text-emerald-300 border border-emerald-700/70 text-center";
         }
       } catch (e) {
         badge.textContent = "🟡 Despertando servidor...";
-        badge.className = "text-xs px-3 py-2 rounded-lg bg-amber-950/60 text-amber-300 border border-amber-800/60 text-center";
       }
     }
 
@@ -489,7 +736,6 @@
       }
     }
 
-    // --- 2. RENDERIZADO DE SCORING + GRÁFICA BARRAS/LÍNEA + HORIZONTE ---
     function renderAnalysis(payload) {
       const c = payload.company;
       const a = payload.analysis;
@@ -518,7 +764,6 @@
       document.getElementById("dcfValue").textContent = `$${Number(c.dcf_intrinsic_value).toFixed(2)}`;
       document.getElementById("mosValue").textContent = `${a.margin_of_safety_pct > 0 ? "+" : ""}${a.margin_of_safety_pct}%`;
 
-      // Gráfica combinada: Barras (Puntos obtenidos) + Línea con puntos (Máximo teórico)
       const b = a.breakdown;
       const labels = ["Rentabilidad & Moat", "Salud Financiera", "Crecimiento & Caja", "Valuación & Margen"];
       const obtained = [b.rentabilidad_moat.score, b.salud_financiera.score, b.crecimiento_caja.score, b.valuacion.score];
@@ -557,9 +802,7 @@
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          plugins: {
-            legend: { labels: { color: "#cbd5e1", font: { size: 11 } } }
-          },
+          plugins: { legend: { labels: { color: "#cbd5e1", font: { size: 11 } } } },
           scales: {
             x: { ticks: { color: "#94a3b8", font: { size: 11 } }, grid: { color: "rgba(51,65,85,0.3)" } },
             y: { beginAtZero: true, max: 35, ticks: { color: "#94a3b8", font: { size: 11 } }, grid: { color: "rgba(51,65,85,0.3)" } }
@@ -586,7 +829,6 @@
           <p class="font-bold text-white mt-0.5">${m.val}</p>
         </div>`).join("");
 
-      // Módulo 2: Sobre la empresa (sin cambios)
       document.getElementById("aboutWho").textContent = c.description || "Información corporativa reportada en bolsa.";
       document.getElementById("aboutModel").textContent = c.business_model;
       document.getElementById("aboutMoat").textContent = c.moat;
@@ -605,7 +847,6 @@
       const c = currentAnalysis.company;
       const a = currentAnalysis.analysis;
 
-      // Tasa compuesta anual prudente acotada entre 4% y 18%
       const rawRate = Number(c.eps_cagr_5y || c.revenue_cagr_5y || 0.08);
       const annualRate = Math.min(Math.max(rawRate, 0.04), 0.18);
       const futureValue = amount * Math.pow(1 + annualRate, years);
@@ -639,9 +880,7 @@
         </div>`;
     }
 
-    // --- 4. MI PORTAFOLIO (COMPRAR, VENDER, EDITAR Y SECTOR AUTOMÁTICO) ---
     function renderPortfolioTable() {
-      localStorage.setItem("alphascope_holdings", JSON.stringify(holdings));
       const tbody = document.getElementById("portfolioBody");
       tbody.innerHTML = holdings.map((h, idx) => `
         <tr>
@@ -652,9 +891,9 @@
           <td class="py-2.5 font-semibold">$${(h.shares * h.current_price).toFixed(2)}</td>
           <td class="py-2.5"><span class="text-[11px] px-2 py-0.5 rounded bg-gray-800 text-gray-300">${h.sector}</span></td>
           <td class="py-2.5 text-right space-x-1 whitespace-nowrap">
-            <button onclick="openTradeModal(${idx}, 'buy')" class="px-2 py-1 rounded bg-emerald-600/20 hover:bg-emerald-600/40 text-emerald-300 text-xs font-semibold" title="Comprar más">+ Comprar</button>
-            <button onclick="openTradeModal(${idx}, 'sell')" class="px-2 py-1 rounded bg-amber-600/20 hover:bg-amber-600/40 text-amber-300 text-xs font-semibold" title="Vender títulos">- Vender</button>
-            <button onclick="openTradeModal(${idx}, 'edit')" class="px-2 py-1 rounded bg-blue-600/20 hover:bg-blue-600/40 text-blue-300 text-xs font-semibold" title="Editar posición">Editar</button>
+            <button onclick="openTradeModal(${idx}, 'buy')" class="px-2 py-1 rounded bg-emerald-600/20 hover:bg-emerald-600/40 text-emerald-300 text-xs font-semibold">+ Comprar</button>
+            <button onclick="openTradeModal(${idx}, 'sell')" class="px-2 py-1 rounded bg-amber-600/20 hover:bg-amber-600/40 text-amber-300 text-xs font-semibold">- Vender</button>
+            <button onclick="openTradeModal(${idx}, 'edit')" class="px-2 py-1 rounded bg-blue-600/20 hover:bg-blue-600/40 text-blue-300 text-xs font-semibold">Editar</button>
             <button onclick="removeHolding(${idx})" class="px-2 py-1 rounded bg-rose-600/20 hover:bg-rose-600/40 text-rose-300 text-xs font-semibold">✕</button>
           </td>
         </tr>`).join("");
@@ -699,7 +938,7 @@
       document.getElementById("tradeModal").classList.add("hidden");
     }
 
-    function confirmTradeModal() {
+    async function confirmTradeModal() {
       const { idx, mode } = activeTrade;
       if (idx < 0 || !holdings[idx]) return;
       const h = holdings[idx];
@@ -713,11 +952,8 @@
         h.avg_price = totalCost / h.shares;
         if (price > 0) h.current_price = price;
       } else if (mode === "sell") {
-        if (qty >= h.shares) {
-          holdings.splice(idx, 1);
-        } else {
-          h.shares -= qty;
-        }
+        if (qty >= h.shares) holdings.splice(idx, 1);
+        else h.shares -= qty;
       } else {
         h.shares = qty;
         if (!isNaN(price) && price >= 0) h.avg_price = price;
@@ -727,10 +963,11 @@
 
       closeTradeModal();
       renderPortfolioTable();
+      await saveUserPortfolioToCloud();
       diagnosePortfolio();
     }
 
-    function addCurrentToPortfolio() {
+    async function addCurrentToPortfolio() {
       if (!currentAnalysis) return;
       const c = currentAnalysis.company;
       const existing = holdings.find(h => h.ticker === c.ticker);
@@ -752,6 +989,7 @@
       }
       renderPortfolioTable();
       switchTab("portafolio");
+      await saveUserPortfolioToCloud();
       diagnosePortfolio();
     }
 
@@ -787,6 +1025,7 @@
       btn.textContent = "+ Agregar Posición";
 
       renderPortfolioTable();
+      await saveUserPortfolioToCloud();
       diagnosePortfolio();
     }
 
@@ -804,13 +1043,15 @@
           }
         });
         renderPortfolioTable();
+        await saveUserPortfolioToCloud();
         diagnosePortfolio();
       } catch (e) {}
     }
 
-    function removeHolding(idx) {
+    async function removeHolding(idx) {
       holdings.splice(idx, 1);
       renderPortfolioTable();
+      await saveUserPortfolioToCloud();
       diagnosePortfolio();
     }
 
@@ -855,7 +1096,6 @@
       } catch (e) {}
     }
 
-    // --- 5. BOLSAS DEL MUNDO CON COTIZACIÓN EN TIEMPO REAL ---
     function renderMarkets(liveQuotes = {}) {
       document.getElementById("globalMarketsGrid").innerHTML = globalExchanges.map(g => `
         <div class="bg-gray-900 p-4 rounded-xl border border-gray-800">
@@ -891,7 +1131,6 @@
       } catch (e) {}
     }
 
-    // --- 6. FORMATEO ORDENADO PARA EL ASESOR IA ---
     function formatAdvisorMarkdown(rawText) {
       let html = rawText
         .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
@@ -927,40 +1166,11 @@
         box.innerHTML += `<div class="bg-gray-900 border border-gray-800 rounded-xl p-4 max-w-3xl text-gray-200 leading-relaxed">${formatAdvisorMarkdown(data.reply)}</div>`;
         box.scrollTop = box.scrollHeight;
       } catch (e) {
-        box.innerHTML += `<div class="bg-red-950/60 border border-red-800 rounded-xl p-3 text-xs text-red-200">Error al conectar con el asesor IA. Verifica que el backend esté activo.</div>`;
+        box.innerHTML += `<div class="bg-red-950/60 border border-red-800 rounded-xl p-3 text-xs text-red-200">Error al conectar con el asesor IA.</div>`;
       }
     }
 
-    function renderSuggestions() {
-      localStorage.setItem("alphascope_suggestions", JSON.stringify(suggestions));
-      document.getElementById("suggestionsList").innerHTML = suggestions.map((s, idx) => `
-        <div class="flex items-center justify-between bg-gray-900 p-3.5 rounded-lg border border-gray-800">
-          <span class="text-sm text-gray-200">${s.text}</span>
-          <button onclick="voteSuggestion(${idx})" class="px-3 py-1 rounded-lg bg-gray-800 hover:bg-blue-600 text-xs font-semibold">
-            ▲ Votar (${s.votes})
-          </button>
-        </div>`).join("");
-    }
-
-    function addSuggestion() {
-      const inp = document.getElementById("suggestionInput");
-      if (!inp.value.trim()) return;
-      suggestions.unshift({ id: Date.now(), text: inp.value.trim(), votes: 1 });
-      inp.value = "";
-      renderSuggestions();
-    }
-
-    function voteSuggestion(idx) {
-      suggestions[idx].votes += 1;
-      renderSuggestions();
-    }
-
-    checkBackendHealth();
-    renderMarkets();
-    renderPortfolioTable();
-    renderSuggestions();
-    analyzeTicker("MSFT");
-    diagnosePortfolio();
+    initAuth();
   </script>
 </body>
 </html>
