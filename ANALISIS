@@ -1,0 +1,1719 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AlphaScope Pro — Análisis Fundamental y Portafolio</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js para gráficos financieros -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        slate: {
+                            850: '#151e2e',
+                            900: '#0f172a',
+                            950: '#090d16',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #090d16;
+            color: #e2e8f0;
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+        }
+        /* Scrollbar personalizado */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+        .glass-card {
+            background: rgba(15, 23, 42, 0.85);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(51, 65, 85, 0.6);
+        }
+        .tab-active {
+            background: linear-gradient(90deg, rgba(16, 185, 129, 0.15) 0%, rgba(16, 185, 129, 0.02) 100%);
+            border-left: 3px solid #10b981;
+            color: #10b981;
+        }
+        @keyframes pulse-border {
+            0%, 100% { border-color: rgba(16, 185, 129, 0.4); }
+            50% { border-color: rgba(16, 185, 129, 0.9); }
+        }
+        .scanning-effect {
+            animation: pulse-border 1.5s infinite;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col lg:flex-row">
+
+    <!-- Barra Superior Móvil -->
+    <header class="lg:hidden flex items-center justify-between px-4 py-3 bg-slate-900 border-b border-slate-800 sticky top-0 z-40">
+        <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-bold">
+                α
+            </div>
+            <div>
+                <h1 class="font-bold text-white text-sm tracking-tight">AlphaScope <span class="text-emerald-400">Pro</span></h1>
+                <p class="text-[10px] text-slate-400">Terminal de Inversión a Largo Plazo</p>
+            </div>
+        </div>
+        <button id="mobile-menu-btn" class="p-2 rounded-lg bg-slate-800 text-slate-300 hover:text-white">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+    </header>
+
+    <!-- Navegación Lateral (Sidebar) -->
+    <aside id="sidebar" class="fixed inset-y-0 left-0 transform -translate-x-full lg:translate-x-0 lg:static lg:inset-auto z-50 w-72 bg-slate-900 border-r border-slate-800 flex flex-col justify-between transition-transform duration-200 ease-in-out">
+        <div>
+            <!-- Logo -->
+            <div class="p-6 border-b border-slate-800 hidden lg:flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center text-slate-950 font-extrabold text-xl shadow-lg shadow-emerald-500/20">
+                    α
+                </div>
+                <div>
+                    <h1 class="font-bold text-white text-lg tracking-tight leading-none">AlphaScope <span class="text-emerald-400">Pro</span></h1>
+                    <p class="text-xs text-slate-400 mt-1">Value & Quality Terminal</p>
+                </div>
+            </div>
+
+            <!-- Selector Rápido de Empresa Activa -->
+            <div class="p-4 border-b border-slate-800/80 bg-slate-950/40">
+                <label class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold block mb-1.5">Activo en Estudio</label>
+                <div class="flex items-center justify-between bg-slate-900 border border-slate-700/80 rounded-lg px-3 py-2">
+                    <div>
+                        <span id="sidebar-ticker" class="font-mono font-bold text-emerald-400 text-sm">MSFT</span>
+                        <span id="sidebar-name" class="text-xs text-slate-300 block truncate max-w-[140px]">Microsoft Corp.</span>
+                    </div>
+                    <span id="sidebar-score-badge" class="px-2 py-0.5 text-xs font-mono font-bold rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">88/100</span>
+                </div>
+            </div>
+
+            <!-- Menú de 6 Módulos -->
+            <nav class="p-3 space-y-1">
+                <button onclick="switchTab('analisis')" id="nav-analisis" class="nav-btn tab-active w-full flex items-center gap-3 px-3.5 py-3 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-800/60 transition-all text-left">
+                    <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+                    <span>1. Análisis Fundamental</span>
+                </button>
+
+                <button onclick="switchTab('empresa')" id="nav-empresa" class="nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-800/60 transition-all text-left">
+                    <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
+                    <span>2. Sobre la Empresa</span>
+                </button>
+
+                <button onclick="switchTab('portafolio')" id="nav-portafolio" class="nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-800/60 transition-all text-left">
+                    <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z"/></svg>
+                    <span>3. Mi Portafolio y Riesgo</span>
+                </button>
+
+                <button onclick="switchTab('mercados')" id="nav-mercados" class="nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-800/60 transition-all text-left">
+                    <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    <span>4. Mercados Globales</span>
+                </button>
+
+                <button onclick="switchTab('chat')" id="nav-chat" class="nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-800/60 transition-all text-left">
+                    <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/></svg>
+                    <span>5. Asesor IA Teórico</span>
+                </button>
+
+                <button onclick="switchTab('sugerencias')" id="nav-sugerencias" class="nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-800/60 transition-all text-left">
+                    <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg>
+                    <span>6. Sugerencias & Roadmap</span>
+                </button>
+            </nav>
+        </div>
+
+        <!-- Estado de Conexión de Fuentes -->
+        <div class="p-4 border-t border-slate-800 bg-slate-950/60 text-xs">
+            <div class="flex items-center justify-between mb-1.5">
+                <span class="text-slate-400 font-medium">Pipeline de Datos</span>
+                <span class="flex items-center gap-1.5 text-emerald-400 font-semibold">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Simulador MVP
+                </span>
+            </div>
+            <p class="text-[11px] text-slate-500 leading-relaxed">
+                Listo para conectar a <span class="text-slate-300">SEC EDGAR</span>, <span class="text-slate-300">FMP API</span> y <span class="text-slate-300">Twelve Data</span> en producción.
+            </p>
+        </div>
+    </aside>
+
+    <!-- Contenedor Principal -->
+    <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full">
+
+        <!-- Notificación Flotante (Toast) -->
+        <div id="toast" class="fixed bottom-5 right-5 z-50 hidden transform transition-all duration-300 bg-slate-800 border border-emerald-500/50 text-white px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3 text-sm">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+            <span id="toast-msg">Operación completada</span>
+        </div>
+
+        <!-- ===================================================================== -->
+        <!-- MÓDULO 1: ANÁLISIS FUNDAMENTAL Y MOTOR DE SCORING                     -->
+        <!-- ===================================================================== -->
+        <section id="tab-analisis" class="tab-content space-y-6">
+            <!-- Encabezado y Buscador de Reportes Financieros -->
+            <div class="glass-card rounded-2xl p-5 sm:p-6">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-5">
+                    <div>
+                        <span class="text-xs font-semibold uppercase tracking-wider text-emerald-400">Motor de Evaluación a Largo Plazo</span>
+                        <h2 class="text-2xl font-bold text-white mt-0.5">Análisis Fundamental y Valuación</h2>
+                        <p class="text-sm text-slate-400 mt-1">Extrae estados financieros (10-K / Reportes Trimestrales) y evalúa contra rangos teóricos de calidad.</p>
+                    </div>
+                    <!-- Botón Simulador de Extracción SEC / IR -->
+                    <button onclick="simulateFinancialExtraction()" id="extract-btn" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-semibold text-sm transition-all shadow-lg shadow-emerald-600/20 shrink-0">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                        <span>Extraer Estados Financieros (SEC / IR)</span>
+                    </button>
+                </div>
+
+                <!-- Barra de Búsqueda y Selección Rápida -->
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+                    <div class="md:col-span-5 relative">
+                        <input type="text" id="company-search" onkeyup="filterCompanyChips()" placeholder="Buscar por ticker o empresa (ej. MSFT, WALMEX, MELI)..." class="w-full bg-slate-950 border border-slate-700 rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500">
+                        <svg class="w-4 h-4 text-slate-500 absolute left-3.5 top-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                    </div>
+                    <div id="company-chips" class="md:col-span-7 flex flex-wrap gap-2">
+                        <!-- Chips generados por JS -->
+                    </div>
+                </div>
+
+                <!-- Consola de Extracción Simulada (Oculta por defecto) -->
+                <div id="extraction-console" class="hidden mt-4 bg-slate-950 border border-emerald-500/40 rounded-xl p-4 font-mono text-xs text-slate-300 scanning-effect">
+                    <div class="flex items-center justify-between text-emerald-400 mb-2">
+                        <span class="font-bold">PIPELINE DE EXTRACCIÓN XBRL / JSON EN EJECUCIÓN...</span>
+                        <span id="extract-progress">0%</span>
+                    </div>
+                    <div id="extract-logs" class="space-y-1 text-slate-400"></div>
+                </div>
+            </div>
+
+            <!-- Tarjetas de Resumen Ejecutivo: Veredicto, Score y Valuación DCF -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Columna 1: Identidad y Veredicto -->
+                <div class="glass-card rounded-2xl p-6 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <span id="an-ticker" class="font-mono text-2xl font-extrabold text-white">MSFT</span>
+                                    <span id="an-exchange" class="px-2 py-0.5 text-xs font-mono rounded bg-slate-800 text-slate-300 border border-slate-700">NASDAQ</span>
+                                </div>
+                                <h3 id="an-name" class="text-base font-medium text-slate-300 mt-0.5">Microsoft Corporation</h3>
+                                <p id="an-sector" class="text-xs text-slate-400 mt-1">Tecnología • Software e Infraestructura Cloud</p>
+                            </div>
+                            <div class="text-right">
+                                <span id="an-price" class="font-mono text-2xl font-bold text-white">$428.50</span>
+                                <span id="an-currency" class="text-xs text-slate-400 block">USD / Acción</span>
+                            </div>
+                        </div>
+
+                        <div class="mt-6 pt-5 border-t border-slate-800">
+                            <span class="text-xs uppercase tracking-wider text-slate-400 font-semibold">Veredicto del Algoritmo (Largo Plazo)</span>
+                            <div id="an-verdict-box" class="mt-2 p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-between">
+                                <div>
+                                    <div id="an-verdict-title" class="font-bold text-emerald-400 text-base">COMPRA FUERTE (CALIDAD)</div>
+                                    <div id="an-verdict-sub" class="text-xs text-slate-300 mt-0.5">Cumple criterios de Moat y salud financiera.</div>
+                                </div>
+                                <svg class="w-7 h-7 text-emerald-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-5 flex gap-2">
+                        <button onclick="switchTab('empresa')" class="flex-1 py-2 px-3 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-white transition-colors">
+                            Ver Modelo de Negocio →
+                        </button>
+                        <button onclick="quickAddCurrentToPortfolio()" class="py-2 px-3 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-xs font-medium text-emerald-400 transition-colors">
+                            + Al Portafolio
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Columna 2: Puntuación Fundamental (Score 0-100) -->
+                <div class="glass-card rounded-2xl p-6 flex flex-col items-center justify-center text-center relative">
+                    <span class="text-xs uppercase tracking-wider text-slate-400 font-semibold mb-2">Score Fundamental AlphaScope</span>
+                    <div class="relative w-40 h-40 flex items-center justify-center">
+                        <svg class="w-full h-full transform -rotate-90" viewBox="0 0 100 100">
+                            <circle cx="50" cy="50" r="42" stroke="#1e293b" stroke-width="10" fill="none"></circle>
+                            <circle id="score-ring" cx="50" cy="50" r="42" stroke="#10b981" stroke-width="10" stroke-dasharray="264" stroke-dashoffset="32" stroke-linecap="round" fill="none" class="transition-all duration-700"></circle>
+                        </svg>
+                        <div class="absolute inset-0 flex flex-col items-center justify-center">
+                            <span id="an-score" class="font-mono text-4xl font-extrabold text-white">88</span>
+                            <span class="text-xs text-slate-400 font-mono">/ 100 pts</span>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 w-full mt-4 text-xs">
+                        <div class="bg-slate-900/90 p-2 rounded-lg border border-slate-800">
+                            <span class="text-slate-400 block">Rentabilidad</span>
+                            <span id="pillar-1-score" class="font-mono font-bold text-emerald-400">28 / 30</span>
+                        </div>
+                        <div class="bg-slate-900/90 p-2 rounded-lg border border-slate-800">
+                            <span class="text-slate-400 block">Salud Financiera</span>
+                            <span id="pillar-2-score" class="font-mono font-bold text-emerald-400">23 / 25</span>
+                        </div>
+                        <div class="bg-slate-900/90 p-2 rounded-lg border border-slate-800">
+                            <span class="text-slate-400 block">Crecimiento/Caja</span>
+                            <span id="pillar-3-score" class="font-mono font-bold text-emerald-400">22 / 25</span>
+                        </div>
+                        <div class="bg-slate-900/90 p-2 rounded-lg border border-slate-800">
+                            <span class="text-slate-400 block">Valuación</span>
+                            <span id="pillar-4-score" class="font-mono font-bold text-amber-400">15 / 20</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Columna 3: Valor Intrínseco (DCF) y Margen de Seguridad -->
+                <div class="glass-card rounded-2xl p-6 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs uppercase tracking-wider text-slate-400 font-semibold">Valuación Intrínseca (DCF)</span>
+                            <span class="text-xs font-mono text-slate-400">Tasa Desc. 9.0%</span>
+                        </div>
+                        
+                        <div class="mt-4 flex items-baseline justify-between">
+                            <div>
+                                <span class="text-xs text-slate-400 block">Valor Intrínseco Estimado</span>
+                                <span id="an-dcf" class="font-mono text-3xl font-bold text-emerald-400">$465.00</span>
+                            </div>
+                            <div class="text-right">
+                                <span class="text-xs text-slate-400 block">Margen de Seguridad</span>
+                                <span id="an-margin" class="font-mono text-lg font-bold text-emerald-400">+8.5%</span>
+                            </div>
+                        </div>
+
+                        <!-- Barra comparativa Precio vs Valor Intrínseco -->
+                        <div class="mt-5 space-y-2">
+                            <div class="flex justify-between text-xs text-slate-400">
+                                <span>Precio Actual: <strong id="an-price-bar" class="text-white font-mono">$428.50</strong></span>
+                                <span>Objetivo DCF: <strong id="an-dcf-bar" class="text-emerald-400 font-mono">$465.00</strong></span>
+                            </div>
+                            <div class="w-full h-3 bg-slate-800 rounded-full overflow-hidden p-0.5">
+                                <div id="dcf-progress-bar" class="h-full bg-gradient-to-r from-emerald-500 to-teal-400 rounded-full transition-all duration-500" style="width: 82%"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-5 pt-4 border-t border-slate-800 grid grid-cols-3 gap-2 text-center">
+                        <div>
+                            <span class="text-[11px] text-slate-400 block">PER Actual</span>
+                            <span id="an-pe" class="font-mono text-sm font-bold text-white">34.2x</span>
+                        </div>
+                        <div>
+                            <span class="text-[11px] text-slate-400 block">EV / EBITDA</span>
+                            <span id="an-evebitda" class="font-mono text-sm font-bold text-white">24.1x</span>
+                        </div>
+                        <div>
+                            <span class="text-[11px] text-slate-400 block">Div. Yield</span>
+                            <span id="an-div" class="font-mono text-sm font-bold text-white">0.72%</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tabla Detallada de los 4 Pilares y Rangos Teóricos -->
+            <div class="glass-card rounded-2xl overflow-hidden">
+                <div class="p-5 sm:p-6 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                        <h3 class="text-lg font-bold text-white">Matriz de Evaluación vs. Rangos Teóricos a Largo Plazo</h3>
+                        <p class="text-xs text-slate-400 mt-0.5">Comparativa directa de estados financieros extraídos frente a estándares de calidad financiera.</p>
+                    </div>
+                    <div class="flex items-center gap-3 text-xs">
+                        <span class="flex items-center gap-1.5 text-emerald-400"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Óptimo</span>
+                        <span class="flex items-center gap-1.5 text-amber-400"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> Aceptable</span>
+                        <span class="flex items-center gap-1.5 text-rose-400"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> Riesgo</span>
+                    </div>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-950/60 border-b border-slate-800 text-[11px] uppercase tracking-wider text-slate-400">
+                                <th class="py-3.5 px-5">Pilar Fundamental</th>
+                                <th class="py-3.5 px-5">Métrica Financiera</th>
+                                <th class="py-3.5 px-5">Dato Empresa</th>
+                                <th class="py-3.5 px-5">Rango Teórico Ideal</th>
+                                <th class="py-3.5 px-5">Semáforo</th>
+                                <th class="py-3.5 px-5">Interpretación</th>
+                            </tr>
+                        </thead>
+                        <tbody id="metrics-table-body" class="divide-y divide-slate-800/70 text-sm">
+                            <!-- Filas generadas dinámicamente por JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- MÓDULO 2: SOBRE LA EMPRESA (4 PREGUNTAS CLAVE)                        -->
+        <!-- ===================================================================== -->
+        <section id="tab-empresa" class="tab-content hidden space-y-6">
+            <div class="glass-card rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <span class="text-xs font-semibold uppercase tracking-wider text-emerald-400">Análisis Cualitativo y Ventaja Competitiva</span>
+                    <h2 class="text-2xl font-bold text-white mt-0.5">Radiografía del Negocio: <span id="emp-header-name" class="text-emerald-400">Microsoft Corporation</span></h2>
+                    <p class="text-sm text-slate-400 mt-1">Comprende el negocio antes de invertir: modelo de ingresos, foso económico (Moat) y valuación.</p>
+                </div>
+                <div>
+                    <select id="emp-selector" onchange="selectCompany(this.value)" class="bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500">
+                        <!-- Opciones generadas por JS -->
+                    </select>
+                </div>
+            </div>
+
+            <!-- Grid de las 4 Preguntas Fundamentales -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- 1. ¿Quién es? -->
+                <div class="glass-card rounded-2xl p-6 border-t-4 border-t-sky-500">
+                    <div class="flex items-center gap-3 mb-4">
+                        <div class="w-10 h-10 rounded-xl bg-sky-500/15 text-sky-400 flex items-center justify-center font-bold text-lg">1</div>
+                        <div>
+                            <h3 class="text-lg font-bold text-white">¿Quién es la empresa?</h3>
+                            <span class="text-xs text-slate-400">Historia, escala global y liderazgo</span>
+                        </div>
+                    </div>
+                    <p id="emp-who" class="text-sm text-slate-300 leading-relaxed"></p>
+                    <div class="mt-4 pt-4 border-t border-slate-800 grid grid-cols-2 gap-3 text-xs">
+                        <div>
+                            <span class="text-slate-400 block">País / Sede</span>
+                            <span id="emp-country" class="font-semibold text-white">Estados Unidos</span>
+                        </div>
+                        <div>
+                            <span class="text-slate-400 block">Capitalización (Market Cap)</span>
+                            <span id="emp-mcap" class="font-mono font-semibold text-sky-400">$3.18T USD</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. ¿Cómo gana dinero? -->
+                <div class="glass-card rounded-2xl p-6 border-t-4 border-t-emerald-500">
+                    <div class="flex items-center gap-3 mb-4">
+                        <div class="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center font-bold text-lg">2</div>
+                        <div>
+                            <h3 class="text-lg font-bold text-white">¿Cómo gana dinero?</h3>
+                            <span class="text-xs text-slate-400">Modelo de negocio y fuentes de ingresos</span>
+                        </div>
+                    </div>
+                    <p id="emp-how" class="text-sm text-slate-300 leading-relaxed"></p>
+                    <div id="emp-revenue-streams" class="mt-4 pt-4 border-t border-slate-800 space-y-2">
+                        <!-- Barras de segmentos de ingresos -->
+                    </div>
+                </div>
+
+                <!-- 3. ¿Contra quién compite? -->
+                <div class="glass-card rounded-2xl p-6 border-t-4 border-t-amber-500">
+                    <div class="flex items-center gap-3 mb-4">
+                        <div class="w-10 h-10 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center font-bold text-lg">3</div>
+                        <div>
+                            <h3 class="text-lg font-bold text-white">¿Contra quién compite? (Moat)</h3>
+                            <span class="text-xs text-slate-400">Rivales directos y ventaja competitiva</span>
+                        </div>
+                    </div>
+                    <p id="emp-compete" class="text-sm text-slate-300 leading-relaxed"></p>
+                    <div class="mt-4 pt-4 border-t border-slate-800">
+                        <span class="text-xs text-slate-400 block mb-2">Principales Competidores y Tipo de Moat:</span>
+                        <div class="flex flex-wrap gap-2" id="emp-competitors-tags"></div>
+                    </div>
+                </div>
+
+                <!-- 4. ¿Cuánto vale? -->
+                <div class="glass-card rounded-2xl p-6 border-t-4 border-t-purple-500">
+                    <div class="flex items-center gap-3 mb-4">
+                        <div class="w-10 h-10 rounded-xl bg-purple-500/15 text-purple-400 flex items-center justify-center font-bold text-lg">4</div>
+                        <div>
+                            <h3 class="text-lg font-bold text-white">¿Cuánto vale realmente?</h3>
+                            <span class="text-xs text-slate-400">Precio de mercado vs. Valor Intrínseco</span>
+                        </div>
+                    </div>
+                    <p id="emp-worth" class="text-sm text-slate-300 leading-relaxed"></p>
+                    <div class="mt-4 pt-4 border-t border-slate-800 grid grid-cols-3 gap-2 text-center bg-slate-950/60 p-3 rounded-xl">
+                        <div>
+                            <span class="text-[11px] text-slate-400 block">Precio Mercado</span>
+                            <span id="emp-val-price" class="font-mono font-bold text-white text-sm">$428.50</span>
+                        </div>
+                        <div>
+                            <span class="text-[11px] text-slate-400 block">Valor Justo DCF</span>
+                            <span id="emp-val-dcf" class="font-mono font-bold text-emerald-400 text-sm">$465.00</span>
+                        </div>
+                        <div>
+                            <span class="text-[11px] text-slate-400 block">Estado</span>
+                            <span id="emp-val-status" class="font-bold text-emerald-400 text-xs">Subvaluada</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- MÓDULO 3: MI PORTAFOLIO Y DIAGNÓSTICO POR EDAD                         -->
+        <!-- ===================================================================== -->
+        <section id="tab-portafolio" class="tab-content hidden space-y-6">
+            <!-- Encabezado y Perfil del Inversionista -->
+            <div class="glass-card rounded-2xl p-6">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <div>
+                        <span class="text-xs font-semibold uppercase tracking-wider text-emerald-400">Gestión Patrimonial y Asignación de Activos</span>
+                        <h2 class="text-2xl font-bold text-white mt-0.5">Constructor y Diagnóstico de Portafolio</h2>
+                        <p class="text-sm text-slate-400 mt-1">Evalúa tu riesgo según tu edad, diversificación por clase de activo y salud fundamental.</p>
+                    </div>
+                    <!-- Controles de Edad y Tolerancia al Riesgo -->
+                    <div class="flex flex-wrap items-center gap-3 bg-slate-950 p-3 rounded-xl border border-slate-800">
+                        <div>
+                            <label class="text-[11px] text-slate-400 block">Tu Edad</label>
+                            <input type="number" id="user-age" value="32" min="18" max="95" onchange="renderPortfolio()" class="w-20 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-sm font-mono font-bold text-white focus:outline-none focus:border-emerald-500">
+                        </div>
+                        <div>
+                            <label class="text-[11px] text-slate-400 block">Perfil de Riesgo</label>
+                            <select id="user-risk" onchange="renderPortfolio()" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-sm text-white focus:outline-none focus:border-emerald-500">
+                                <option value="conservador">Conservador</option>
+                                <option value="moderado" selected>Moderado (Balanceado)</option>
+                                <option value="agresivo">Agresivo (Crecimiento)</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- KPIs del Portafolio -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="glass-card rounded-2xl p-5">
+                    <span class="text-xs text-slate-400">Valor Total del Portafolio</span>
+                    <div id="port-total-value" class="font-mono text-2xl font-extrabold text-white mt-1">$25,450.00</div>
+                    <span class="text-xs text-emerald-400 mt-1 block">Valuado en USD equivalente</span>
+                </div>
+                <div class="glass-card rounded-2xl p-5">
+                    <span class="text-xs text-slate-400">Beta Ponderada (Volatilidad)</span>
+                    <div id="port-beta" class="font-mono text-2xl font-extrabold text-sky-400 mt-1">1.12</div>
+                    <span id="port-beta-desc" class="text-xs text-slate-400 mt-1 block">12% más volátil que el S&P 500</span>
+                </div>
+                <div class="glass-card rounded-2xl p-5">
+                    <span class="text-xs text-slate-400">Score Calidad Promedio</span>
+                    <div id="port-avg-score" class="font-mono text-2xl font-extrabold text-emerald-400 mt-1">84 / 100</div>
+                    <span class="text-xs text-slate-400 mt-1 block">Solidez fundamental de activos</span>
+                </div>
+                <div class="glass-card rounded-2xl p-5">
+                    <span class="text-xs text-slate-400">Renta Variable Ideal (Edad)</span>
+                    <div id="port-ideal-equity" class="font-mono text-2xl font-extrabold text-amber-400 mt-1">83%</div>
+                    <span id="port-actual-equity" class="text-xs text-slate-400 mt-1 block">Actual: 80% Renta Variable</span>
+                </div>
+            </div>
+
+            <!-- Gráfico de Asignación y Diagnóstico Teórico -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Gráfico Donut -->
+                <div class="lg:col-span-5 glass-card rounded-2xl p-6 flex flex-col justify-between">
+                    <h3 class="text-base font-bold text-white mb-4">Distribución Actual por Clase de Activo</h3>
+                    <div class="relative h-64 w-full flex items-center justify-center">
+                        <canvas id="portfolioChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Diagnóstico y Recomendaciones por Edad -->
+                <div class="lg:col-span-7 glass-card rounded-2xl p-6 flex flex-col justify-between">
+                    <div>
+                        <h3 class="text-base font-bold text-white mb-3">Diagnóstico Integral y Alineación con tu Edad</h3>
+                        <div id="portfolio-diagnostic-alerts" class="space-y-3">
+                            <!-- Alertas dinámicas generadas por JS -->
+                        </div>
+                    </div>
+
+                    <!-- Formulario para Agregar Nuevo Activo -->
+                    <form onsubmit="addPortfolioAsset(event)" class="mt-6 pt-5 border-t border-slate-800">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400 block mb-3">Agregar Posición al Portafolio</span>
+                        <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+                            <input type="text" id="new-asset-ticker" placeholder="Ticker (ej. NVDA)" required class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white uppercase font-mono focus:outline-none focus:border-emerald-500">
+                            <select id="new-asset-class" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500">
+                                <option value="Renta Variable EE.UU.">Renta Variable EE.UU.</option>
+                                <option value="Renta Variable Global/MX">Renta Variable Global/MX</option>
+                                <option value="Fibras / Dividendos">Fibras / Dividendos</option>
+                                <option value="Renta Fija / CETES">Renta Fija / CETES</option>
+                            </select>
+                            <input type="number" id="new-asset-amount" placeholder="Monto (USD)" min="1" step="any" required class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white font-mono focus:outline-none focus:border-emerald-500">
+                            <button type="submit" class="bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-bold text-sm rounded-xl px-4 py-2 transition-colors">
+                                + Agregar
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Tabla de Posiciones del Portafolio -->
+            <div class="glass-card rounded-2xl overflow-hidden">
+                <div class="p-5 border-b border-slate-800 flex items-center justify-between">
+                    <h3 class="text-base font-bold text-white">Posiciones en Cartera</h3>
+                    <span id="port-count" class="text-xs font-mono text-slate-400">5 activos</span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-950/60 border-b border-slate-800 text-[11px] uppercase tracking-wider text-slate-400">
+                                <th class="py-3 px-5">Activo</th>
+                                <th class="py-3 px-5">Clase de Activo</th>
+                                <th class="py-3 px-5">Monto (USD)</th>
+                                <th class="py-3 px-5">Peso %</th>
+                                <th class="py-3 px-5">Score Calidad</th>
+                                <th class="py-3 px-5">Valuación</th>
+                                <th class="py-3 px-5 text-right">Acción</th>
+                            </tr>
+                        </thead>
+                        <tbody id="portfolio-table-body" class="divide-y divide-slate-800/70 text-sm">
+                            <!-- Filas generadas por JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- MÓDULO 4: MERCADOS GLOBALES (TODAS LAS BOLSAS EN UNA APP)             -->
+        <!-- ===================================================================== -->
+        <section id="tab-mercados" class="tab-content hidden space-y-6">
+            <div class="glass-card rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <span class="text-xs font-semibold uppercase tracking-wider text-emerald-400">Cobertura Internacional Unificada</span>
+                    <h2 class="text-2xl font-bold text-white mt-0.5">Mercados y Bolsas del Mundo</h2>
+                    <p class="text-sm text-slate-400 mt-1">Monitorea valuaciones por región y haz clic en cualquier emisora para analizar sus estados financieros.</p>
+                </div>
+                <div class="flex flex-wrap gap-2" id="market-region-filters">
+                    <button onclick="filterMarkets('ALL')" class="mkt-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500 text-slate-950">Todas</button>
+                    <button onclick="filterMarkets('Norteamérica')" class="mkt-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">EE.UU. y México</button>
+                    <button onclick="filterMarkets('Europa')" class="mkt-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">Europa</button>
+                    <button onclick="filterMarkets('Asia y LatAm')" class="mkt-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">Asia y LatAm</button>
+                </div>
+            </div>
+
+            <!-- Grid de Bolsas Mundiales -->
+            <div id="global-markets-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                <!-- Tarjetas generadas dinámicamente -->
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- MÓDULO 5: ASESOR IA TEÓRICO (CHAT CONTEXTUALIZADO)                     -->
+        <!-- ===================================================================== -->
+        <section id="tab-chat" class="tab-content hidden space-y-4">
+            <div class="glass-card rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <span class="text-xs font-semibold uppercase tracking-wider text-emerald-400">Copiloto de Inversión Fundamentado en Teoría</span>
+                    <h2 class="text-xl font-bold text-white">Asesor IA (Graham, Buffett, Lynch & Damodaran)</h2>
+                </div>
+                <div class="text-xs bg-slate-950 border border-slate-800 px-3 py-2 rounded-xl text-slate-300">
+                    Contexto cargado: <strong id="chat-context-ticker" class="text-emerald-400 font-mono">MSFT</strong> + <strong class="text-sky-400">Tu Portafolio</strong>
+                </div>
+            </div>
+
+            <!-- Ventana de Chat -->
+            <div class="glass-card rounded-2xl flex flex-col h-[540px] overflow-hidden">
+                <!-- Historial de Mensajes -->
+                <div id="chat-messages" class="flex-1 p-5 overflow-y-auto space-y-4">
+                    <div class="flex items-start gap-3">
+                        <div class="w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 flex items-center justify-center font-bold shrink-0">α</div>
+                        <div class="bg-slate-900 border border-slate-800 rounded-2xl rounded-tl-none p-4 text-sm text-slate-200 max-w-2xl leading-relaxed">
+                            Hola. Tengo acceso en tiempo real a los estados financieros procesados de <strong class="text-emerald-400" id="chat-welcome-company">Microsoft (MSFT)</strong> y a la estructura de tu portafolio actual.
+                            <br><br>
+                            Puedo ayudarte a comparar empresas por ROIC y flujo de caja libre, evaluar si el precio actual ofrece margen de seguridad según el DCF, o revisar si tu nivel de riesgo coincide con tu edad. ¿Qué analizamos hoy?
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Chips de Preguntas Rápidas -->
+                <div class="px-4 py-2.5 bg-slate-950/70 border-t border-slate-800/80 flex gap-2 overflow-x-auto">
+                    <button onclick="sendQuickPrompt('¿Es buen momento para comprar la empresa seleccionada según su DCF y ROIC?')" class="shrink-0 px-3 py-1.5 rounded-full bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 border border-slate-700 transition-colors">
+                        ¿Es buena compra hoy según DCF y ROIC?
+                    </button>
+                    <button onclick="sendQuickPrompt('Compara NVDA vs MSFT para largo plazo')" class="shrink-0 px-3 py-1.5 rounded-full bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 border border-slate-700 transition-colors">
+                        Compara NVDA vs MSFT
+                    </button>
+                    <button onclick="sendQuickPrompt('¿Cómo está el riesgo de mi portafolio de acuerdo a mi edad?')" class="shrink-0 px-3 py-1.5 rounded-full bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 border border-slate-700 transition-colors">
+                        Diagnóstico de riesgo por mi edad
+                    </button>
+                    <button onclick="sendQuickPrompt('¿Qué empresas de México o Latinoamérica tienen mejor valuación?')" class="shrink-0 px-3 py-1.5 rounded-full bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 border border-slate-700 transition-colors">
+                        Oportunidades en México / LatAm
+                    </button>
+                </div>
+
+                <!-- Input de Chat -->
+                <form onsubmit="handleChatSubmit(event)" class="p-4 bg-slate-900 border-t border-slate-800 flex gap-2">
+                    <input type="text" id="chat-input" placeholder="Pregunta sobre métricas, comparaciones o teoría de inversión..." class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500">
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-bold text-sm transition-colors">
+                        Enviar
+                    </button>
+                </form>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- MÓDULO 6: SUGERENCIAS Y ROADMAP DE PRODUCTO                           -->
+        <!-- ===================================================================== -->
+        <section id="tab-sugerencias" class="tab-content hidden space-y-6">
+            <div class="glass-card rounded-2xl p-6">
+                <span class="text-xs font-semibold uppercase tracking-wider text-emerald-400">Evolución Continua de la Plataforma</span>
+                <h2 class="text-2xl font-bold text-white mt-0.5">Buzón de Sugerencias y Roadmap</h2>
+                <p class="text-sm text-slate-400 mt-1">Propón nuevas métricas, bolsas de valores o integraciones para las próximas versiones en producción.</p>
+
+                <form onsubmit="addSuggestion(event)" class="mt-5 grid grid-cols-1 md:grid-cols-12 gap-3">
+                    <input type="text" id="sug-title" placeholder="Título de la mejora (ej. Integrar reportes trimestrales de la BMV en PDF)" required class="md:col-span-5 bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500">
+                    <select id="sug-category" class="md:col-span-3 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500">
+                        <option value="Fuentes de Datos / APIs">Fuentes de Datos / APIs</option>
+                        <option value="Métricas y Valuación">Métricas y Valuación</option>
+                        <option value="Portafolio y Riesgo">Portafolio y Riesgo</option>
+                        <option value="Asesor IA">Asesor IA</option>
+                    </select>
+                    <input type="text" id="sug-desc" placeholder="Breve descripción de cómo ayudaría..." required class="md:col-span-3 bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500">
+                    <button type="submit" class="md:col-span-1 bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-bold text-sm rounded-xl py-2.5 px-3 transition-colors">
+                        Enviar
+                    </button>
+                </form>
+            </div>
+
+            <div id="suggestions-list" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- Tarjetas de sugerencias generadas por JS -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- LÓGICA DE DATOS, MOTOR FINANCIERO E INTERACTIVIDAD                    -->
+    <!-- ===================================================================== -->
+    <script>
+        // 1. BASE DE DATOS SIMULADA DE EMPRESAS GLOBALES (ESTRUCTURA IDÉNTICA A FMP / SEC EDGAR API)
+        const COMPANIES_DB = {
+            "MSFT": {
+                ticker: "MSFT",
+                name: "Microsoft Corporation",
+                exchange: "NASDAQ",
+                country: "Estados Unidos",
+                sector: "Tecnología • Software y Cloud",
+                price: 428.50,
+                currency: "USD",
+                dcfValue: 465.00,
+                marketCap: "$3.18T USD",
+                pe: 34.2,
+                pe5yAvg: 31.5,
+                evEbitda: 24.1,
+                divYield: "0.72%",
+                beta: 0.91,
+                metrics: {
+                    roic: 29.4,
+                    roe: 38.5,
+                    opMargin: 44.6,
+                    netDebtEbitda: 0.2,
+                    currentRatio: 1.35,
+                    interestCov: 48.0,
+                    revGrowth5y: 13.8,
+                    epsGrowth5y: 16.2,
+                    fcfConversion: 92.0,
+                    peg: 2.1
+                },
+                profile: {
+                    who: "Fundada en 1975, Microsoft es una de las mayores empresas tecnológicas del mundo y líder indiscutible en software empresarial, computación en la nube (Azure) e inteligencia artificial aplicada a la productividad.",
+                    how: "Genera ingresos altamente recurrentes mediante licencias empresariales (Microsoft 365), servicios de infraestructura en la nube (Azure), sistemas operativos (Windows), LinkedIn y videojuegos (Xbox/Activision).",
+                    revenueMix: [
+                        { label: "Intelligent Cloud (Azure)", pct: 43 },
+                        { label: "Productivity & Business (Office/LinkedIn)", pct: 32 },
+                        { label: "More Personal Computing (Windows/Gaming)", pct: 25 }
+                    ],
+                    compete: "Compite en la nube contra Amazon (AWS) y Google Cloud; en software empresarial contra Salesforce y Google Workspace. Su Moat radica en altísimos costos de cambio para empresas globales y efecto red.",
+                    competitors: ["Amazon (AWS)", "Alphabet (Google)", "Salesforce", "Oracle", "Moat: Costos de Cambio"],
+                    worth: "A $428.50 USD cotiza ligeramente por encima de su promedio histórico de PER, pero su fuerte generación de flujo de caja libre y crecimiento en IA respaldan un valor intrínseco cercano a $465 USD."
+                }
+            },
+            "NVDA": {
+                ticker: "NVDA",
+                name: "NVIDIA Corporation",
+                exchange: "NASDAQ",
+                country: "Estados Unidos",
+                sector: "Semiconductores e Inteligencia Artificial",
+                price: 138.20,
+                currency: "USD",
+                dcfValue: 132.00,
+                marketCap: "$3.39T USD",
+                pe: 48.5,
+                pe5yAvg: 44.0,
+                evEbitda: 38.2,
+                divYield: "0.03%",
+                beta: 1.68,
+                metrics: {
+                    roic: 68.5,
+                    roe: 85.2,
+                    opMargin: 61.8,
+                    netDebtEbitda: -0.4,
+                    currentRatio: 3.55,
+                    interestCov: 95.0,
+                    revGrowth5y: 54.0,
+                    epsGrowth5y: 68.0,
+                    fcfConversion: 96.0,
+                    peg: 1.15
+                },
+                profile: {
+                    who: "Líder mundial en diseño de unidades de procesamiento gráfico (GPUs) y arquitectura de cómputo acelerado que impulsa los centros de datos de inteligencia artificial generativa a nivel global.",
+                    how: "Vende chips de alto rendimiento (arquitecturas Hopper y Blackwell), sistemas de redes (InfiniBand) y licencias de software empresarial (CUDA y NVIDIA AI Enterprise) a gigantes tecnológicos.",
+                    revenueMix: [
+                        { label: "Data Center (IA y Nube)", pct: 87 },
+                        { label: "Gaming y Visualización", pct: 10 },
+                        { label: "Automotriz y Robótica", pct: 3 }
+                    ],
+                    compete: "Sus rivales principales son AMD, Intel y los chips propios de Google (TPU) y Amazon (Trainium). Su ventaja competitiva es el ecosistema cerrado de software CUDA utilizado por millones de desarrolladores.",
+                    competitors: ["AMD", "Intel", "Broadcom", "Moat: Ecosistema CUDA"],
+                    worth: "Posee métricas de rentabilidad extraordinarias (ROIC > 65%), aunque el mercado ya descuenta gran parte de su crecimiento futuro, dejando un margen de seguridad ajustado frente a su DCF de $132."
+                }
+            },
+            "WALMEX.MX": {
+                ticker: "WALMEX.MX",
+                name: "Wal-Mart de México S.A.B.",
+                exchange: "BMV (México)",
+                country: "México y Centroamérica",
+                sector: "Consumo Básico • Comercio Minorista",
+                price: 58.40,
+                currency: "MXN",
+                dcfValue: 69.50,
+                marketCap: "$1.02B MXN",
+                pe: 19.2,
+                pe5yAvg: 24.5,
+                evEbitda: 10.8,
+                divYield: "3.45%",
+                beta: 0.65,
+                metrics: {
+                    roic: 21.8,
+                    roe: 25.4,
+                    opMargin: 8.6,
+                    netDebtEbitda: 0.4,
+                    currentRatio: 1.05,
+                    interestCov: 16.5,
+                    revGrowth5y: 8.9,
+                    epsGrowth5y: 10.4,
+                    fcfConversion: 88.0,
+                    peg: 1.65
+                },
+                profile: {
+                    who: "La cadena de autoservicios más grande de México y Centroamérica, operando más de 3,900 tiendas bajo los formatos Bodega Aurrerá, Walmart Supercenter, Walmart Express y Sam's Club.",
+                    how: "Modelo de alto volumen y rotación rápida de inventario con precios bajos todos los días, complementado por servicios financieros (Cashi), telefonía (Bait) y comercio electrónico omnicanal.",
+                    revenueMix: [
+                        { label: "Autoservicios México (Bodega/Walmart)", pct: 83 },
+                        { label: "Operaciones Centroamérica", pct: 17 }
+                    ],
+                    compete: "Compite contra Soriana, Chedraui, La Comer y plataformas digitales como MercadoLibre y Amazon México. Su Moat es su escala logística inigualable y poder de negociación con proveedores.",
+                    competitors: ["Chedraui", "Soriana", "MercadoLibre", "Moat: Escala y Logística"],
+                    worth: "Cotiza con un descuento atractivo frente a su múltiplo histórico (19.2x vs 24.5x), ofreciendo un margen de seguridad cercano al 19% respecto a su valor intrínseco estimado de $69.50 MXN."
+                }
+            },
+            "MELI": {
+                ticker: "MELI",
+                name: "MercadoLibre Inc.",
+                exchange: "NASDAQ (LatAm)",
+                country: "Latinoamérica",
+                sector: "Consumo Discrecional y Fintech",
+                price: 2045.00,
+                currency: "USD",
+                dcfValue: 2290.00,
+                marketCap: "$103.6B USD",
+                pe: 42.0,
+                pe5yAvg: 65.0,
+                evEbitda: 25.4,
+                divYield: "0.00%",
+                beta: 1.45,
+                metrics: {
+                    roic: 24.5,
+                    roe: 41.2,
+                    opMargin: 13.5,
+                    netDebtEbitda: 0.6,
+                    currentRatio: 1.28,
+                    interestCov: 14.2,
+                    revGrowth5y: 44.5,
+                    epsGrowth5y: 58.0,
+                    fcfConversion: 110.0,
+                    peg: 0.95
+                },
+                profile: {
+                    who: "El ecosistema líder de comercio electrónico y servicios financieros digitales (Fintech) en América Latina, con operaciones dominantes en Brasil, México y Argentina.",
+                    how: "Cobra comisiones por ventas en su marketplace, tarifas de logística (Mercado Envíos), publicidad digital (Mercado Ads) y comisiones de procesamiento de pagos, créditos y tarjetas a través de Mercado Pago.",
+                    revenueMix: [
+                        { label: "Comercio Electrónico y Logística", pct: 56 },
+                        { label: "Fintech (Mercado Pago y Crédito)", pct: 44 }
+                    ],
+                    compete: "En e-commerce compite contra Amazon, Shopee y Shein; en fintech contra Nu Holdings, bancos tradicionales y PayPal. Su ventaja competitiva es la red logística propia más veloz de la región.",
+                    competitors: ["Amazon", "Nu Holdings", "Shopee", "Moat: Efecto Red + Logística"],
+                    worth: "Aunque su PER aparente es de 42x, su fuerte expansión de márgenes y crecimiento en ingresos le otorgan un PEG inferior a 1.0 y un valor intrínseco DCF de $2,290 USD."
+                }
+            },
+            "ASML": {
+                ticker: "ASML",
+                name: "ASML Holding N.V.",
+                exchange: "Euronext / NASDAQ",
+                country: "Países Bajos (Europa)",
+                sector: "Semiconductores • Litografía",
+                price: 735.00,
+                currency: "USD",
+                dcfValue: 860.00,
+                marketCap: "$290.5B USD",
+                pe: 31.8,
+                pe5yAvg: 37.5,
+                evEbitda: 24.8,
+                divYield: "0.92%",
+                beta: 1.24,
+                metrics: {
+                    roic: 36.2,
+                    roe: 48.0,
+                    opMargin: 31.4,
+                    netDebtEbitda: -0.1,
+                    currentRatio: 1.48,
+                    interestCov: 52.0,
+                    revGrowth5y: 18.5,
+                    epsGrowth5y: 22.4,
+                    fcfConversion: 86.0,
+                    peg: 1.35
+                },
+                profile: {
+                    who: "Empresa neerlandesa que ostenta un monopolio virtual en la fabricación de máquinas de litografía ultravioleta extrema (EUV), indispensables para fabricar los microchips más avanzados del planeta.",
+                    how: "Vende sistemas de litografía de altísima complejidad (cada máquina EUV cuesta más de $180 millones de dólares) a fundiciones como TSMC, Samsung e Intel, además de contratos de mantenimiento.",
+                    revenueMix: [
+                        { label: "Venta de Sistemas Litográficos (EUV/DUV)", pct: 76 },
+                        { label: "Servicios y Actualizaciones Instaladas", pct: 24 }
+                    ],
+                    compete: "En litografía ultravioleta extrema (EUV) no tiene competidores directos; en tecnologías anteriores compite parcialmente con Nikon y Canon. Posee uno de los fosos tecnológicos más profundos del mundo.",
+                    competitors: ["Ninguno en EUV", "Nikon (DUV)", "Canon (DUV)", "Moat: Monopolio Tecnológico"],
+                    worth: "Tras correcciones recientes en el sector de equipos de semiconductores, cotiza por debajo de su promedio histórico y con un atractivo descuento frente a su valor intrínseco de $860 USD."
+                }
+            },
+            "KO": {
+                ticker: "KO",
+                name: "The Coca-Cola Company",
+                exchange: "NYSE",
+                country: "Estados Unidos",
+                sector: "Consumo Básico • Bebidas",
+                price: 63.80,
+                currency: "USD",
+                dcfValue: 65.50,
+                marketCap: "$275.0B USD",
+                pe: 24.8,
+                pe5yAvg: 25.2,
+                evEbitda: 19.6,
+                divYield: "3.05%",
+                beta: 0.58,
+                metrics: {
+                    roic: 16.8,
+                    roe: 41.0,
+                    opMargin: 29.5,
+                    netDebtEbitda: 1.85,
+                    currentRatio: 1.12,
+                    interestCov: 10.5,
+                    revGrowth5y: 5.4,
+                    epsGrowth5y: 6.8,
+                    fcfConversion: 91.0,
+                    peg: 2.8
+                },
+                profile: {
+                    who: "La compañía de bebidas no alcohólicas más grande del mundo, con más de 200 marcas vendidas en más de 200 países y un historial de más de 60 años incrementando su dividendo.",
+                    how: "Produce y vende concentrados y jarabes a su red global de embotelladores independientes (como Coca-Cola FEMSA y Arca Continental), manteniendo altos márgenes operativos y bajo requerimiento de capital.",
+                    revenueMix: [
+                        { label: "Refrescos Carbonatados (Coca-Cola/Sprite)", pct: 68 },
+                        { label: "Aguas, Bebidas Deportivas, Café y Té", pct: 32 }
+                    ],
+                    compete: "Su rival histórico es PepsiCo, además de Keurig Dr Pepper y marcas locales. Su Moat se basa en el valor de marca global, poder de fijación de precios y distribución capilar.",
+                    competitors: ["PepsiCo", "Keurig Dr Pepper", "Monster Beverage", "Moat: Marca y Distribución"],
+                    worth: "Empresa defensiva ideal para flujo de dividendos y baja volatilidad (Beta 0.58), cotizando muy cerca de su valor justo de $65.50 USD."
+                }
+            },
+            "NU": {
+                ticker: "NU",
+                name: "Nu Holdings Ltd. (Nubank)",
+                exchange: "NYSE (Brasil/México)",
+                country: "Brasil / México / Colombia",
+                sector: "Servicios Financieros • Neobanco",
+                price: 13.45,
+                currency: "USD",
+                dcfValue: 16.20,
+                marketCap: "$64.5B USD",
+                pe: 29.5,
+                pe5yAvg: 45.0,
+                evEbitda: 18.0,
+                divYield: "0.00%",
+                beta: 1.38,
+                metrics: {
+                    roic: 19.5,
+                    roe: 28.0,
+                    opMargin: 26.5,
+                    netDebtEbitda: 0.5,
+                    currentRatio: 1.40,
+                    interestCov: 12.0,
+                    revGrowth5y: 62.0,
+                    epsGrowth5y: 75.0,
+                    fcfConversion: 85.0,
+                    peg: 0.78
+                },
+                profile: {
+                    who: "La plataforma bancaria digital más grande fuera de Asia, superando los 105 millones de clientes entre Brasil, México y Colombia sin sucursales físicas.",
+                    how: "Monetiza su base de clientes mediante intereses de tarjetas de crédito y préstamos personales, comisiones de intercambio y productos de inversión/seguros, con un costo operativo por cliente extremadamente bajo.",
+                    revenueMix: [
+                        { label: "Ingresos por Intereses (Crédito/Tarjetas)", pct: 78 },
+                        { label: "Comisiones y Servicios Financieros", pct: 22 }
+                    ],
+                    compete: "Compite contra bancos tradicionales (Itaú, BBVA, Banorte) y fintechs como Mercado Pago y Revolut. Su Moat es su estructura de costos 85% más eficiente que la banca tradicional.",
+                    competitors: ["Itaú Unibanco", "BBVA México", "Mercado Pago", "Moat: Eficiencia en Costos"],
+                    worth: "Con una expansión acelerada en México y un PEG de 0.78, presenta un fuerte potencial de crecimiento a largo plazo frente a su valor estimado de $16.20 USD."
+                }
+            }
+        };
+
+        // 2. DATOS DE BOLSAS MUNDIALES (MÓDULO 4)
+        const GLOBAL_MARKETS = [
+            { region: "Norteamérica", exchange: "NYSE & NASDAQ", country: "Estados Unidos", index: "S&P 500", points: "5,985.40", change: "+0.64%", positive: true, avgPe: "24.8x", valuation: "Exigente", tickers: ["MSFT", "NVDA", "KO"] },
+            { region: "Norteamérica", exchange: "BMV & BIVA", country: "México", index: "S&P/BMV IPC", points: "51,420.15", change: "+0.42%", positive: true, avgPe: "12.4x", valuation: "Subvaluado", tickers: ["WALMEX.MX"] },
+            { region: "Europa", exchange: "Euronext Amsterdam", country: "Países Bajos", index: "AEX Index", points: "892.10", change: "-0.28%", positive: false, avgPe: "16.5x", valuation: "Justo", tickers: ["ASML"] },
+            { region: "Asia y LatAm", exchange: "B3 (Brasil Bolsa Balcão)", country: "Brasil", index: "IBOVESPA", points: "128,910.00", change: "+1.12%", positive: true, avgPe: "9.8x", valuation: "Subvaluado", tickers: ["NU", "MELI"] },
+            { region: "Asia y LatAm", exchange: "Tokyo Stock Exchange", country: "Japón", index: "Nikkei 225", points: "38,940.50", change: "+0.85%", positive: true, avgPe: "17.2x", valuation: "Justo", tickers: ["NVDA"] },
+            { region: "Europa", exchange: "London Stock Exchange", country: "Reino Unido", index: "FTSE 100", points: "8,265.30", change: "-0.15%", positive: false, avgPe: "13.1x", valuation: "Subvaluado", tickers: ["KO"] }
+        ];
+
+        // 3. ESTADO GLOBAL DE LA APLICACIÓN
+        let currentTicker = "MSFT";
+        let portfolioChartInstance = null;
+
+        let portfolio = [
+            { ticker: "MSFT", name: "Microsoft Corp.", assetClass: "Renta Variable EE.UU.", amount: 8500, beta: 0.91, score: 88 },
+            { ticker: "NVDA", name: "NVIDIA Corp.", assetClass: "Renta Variable EE.UU.", amount: 5200, beta: 1.68, score: 86 },
+            { ticker: "WALMEX.MX", name: "Wal-Mart de México", assetClass: "Renta Variable Global/MX", amount: 4800, beta: 0.65, score: 84 },
+            { ticker: "FIBRAPL14", name: "Fibra Prologis (Industrial)", assetClass: "Fibras / Dividendos", amount: 3450, beta: 0.72, score: 80 },
+            { ticker: "CETES28D", name: "Bonos Gubernamentales / CETES", assetClass: "Renta Fija / CETES", amount: 3500, beta: 0.05, score: 95 }
+        ];
+
+        let suggestions = [
+            { id: 1, title: "Conectar API oficial de la BMV y SEC EDGAR en tiempo real", category: "Fuentes de Datos / APIs", desc: "Permitir descargar automáticamente los reportes trimestrales 10-Q y anexos de la Bolsa Mexicana de Valores.", votes: 42, voted: false },
+            { id: 2, title: "Calculadora interactiva de Flujo de Caja Descontado (DCF)", category: "Métricas y Valuación", desc: "Que el usuario pueda modificar manualmente la tasa de crecimiento esperada y el WACC para sensibilizar el precio objetivo.", votes: 31, voted: false },
+            { id: 3, title: "Alertas de Margen de Seguridad por correo", category: "Portafolio y Riesgo", desc: "Recibir un aviso cuando una empresa en lista de seguimiento caiga 15% debajo de su valor intrínseco.", votes: 24, voted: false },
+            { id: 4, title: "Comparador lado a lado de hasta 4 empresas", category: "Métricas y Valuación", desc: "Tabla comparativa directa de ROIC, márgenes, deuda y múltiplos entre competidores del mismo sector.", votes: 19, voted: false }
+        ];
+
+        // =====================================================================
+        // MOTOR MATEMÁTICO DE SCORING FUNDAMENTAL (LÓGICA DETERMINISTA)
+        // =====================================================================
+        function evaluateCompanyScore(company) {
+            const m = company.metrics;
+            let p1 = 0, p2 = 0, p3 = 0, p4 = 0;
+
+            // Pilar 1: Rentabilidad y Moat (Max 30 pts)
+            p1 += m.roic >= 15 ? 12 : (m.roic >= 10 ? 8 : 3);
+            p1 += m.roe >= 18 ? 9 : (m.roe >= 12 ? 6 : 2);
+            p1 += m.opMargin >= 20 ? 9 : (m.opMargin >= 10 ? 6 : 3);
+
+            // Pilar 2: Salud Financiera y Solvencia (Max 25 pts)
+            p2 += m.netDebtEbitda <= 1.5 ? 10 : (m.netDebtEbitda <= 3.0 ? 6 : 2);
+            p2 += m.currentRatio >= 1.3 ? 8 : (m.currentRatio >= 1.0 ? 5 : 2);
+            p2 += m.interestCov >= 8 ? 7 : (m.interestCov >= 3 ? 4 : 1);
+
+            // Pilar 3: Crecimiento y Generación de Caja (Max 25 pts)
+            p3 += m.revGrowth5y >= 10 ? 9 : (m.revGrowth5y >= 5 ? 6 : 2);
+            p3 += m.epsGrowth5y >= 12 ? 8 : (m.epsGrowth5y >= 6 ? 5 : 2);
+            p3 += m.fcfConversion >= 85 ? 8 : (m.fcfConversion >= 60 ? 5 : 2);
+
+            // Pilar 4: Valuación y Margen de Seguridad (Max 20 pts)
+            const discountPct = ((company.dcfValue - company.price) / company.dcfValue) * 100;
+            p4 += discountPct >= 10 ? 10 : (discountPct >= -5 ? 6 : 2);
+            p4 += m.peg <= 1.3 ? 5 : (m.peg <= 2.0 ? 3 : 1);
+            p4 += company.pe <= company.pe5yAvg ? 5 : 3;
+
+            const total = p1 + p2 + p3 + p4;
+            return { total, p1, p2, p3, p4, discountPct };
+        }
+
+        // =====================================================================
+        // RENDERIZADO DE MÓDULOS Y NAVEGACIÓN
+        // =====================================================================
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+
+            document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('tab-active'));
+            const activeBtn = document.getElementById(`nav-${tabId}`);
+            if (activeBtn) activeBtn.classList.add('tab-active');
+
+            // Cerrar menú móvil si está abierto
+            document.getElementById('sidebar').classList.add('-translate-x-full');
+
+            if (tabId === 'portafolio') {
+                renderPortfolio();
+            }
+        }
+
+        // Menú móvil toggle
+        document.getElementById('mobile-menu-btn').addEventListener('click', () => {
+            document.getElementById('sidebar').classList.toggle('-translate-x-full');
+        });
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').textContent = message;
+            toast.classList.remove('hidden');
+            setTimeout(() => toast.classList.add('hidden'), 3200);
+        }
+
+        // Inicializar chips y selector de empresas
+        function initCompanySelectors() {
+            const chipsContainer = document.getElementById('company-chips');
+            const empSelector = document.getElementById('emp-selector');
+            chipsContainer.innerHTML = '';
+            empSelector.innerHTML = '';
+
+            Object.values(COMPANIES_DB).forEach(comp => {
+                // Chip en módulo 1
+                const btn = document.createElement('button');
+                btn.className = `company-chip px-3 py-1.5 rounded-lg text-xs font-mono font-semibold border transition-all ${comp.ticker === currentTicker ? 'bg-emerald-500/20 border-emerald-500 text-emerald-400' : 'bg-slate-900 border-slate-700 text-slate-300 hover:border-slate-500'}`;
+                btn.dataset.search = `${comp.ticker} ${comp.name} ${comp.sector}`.toLowerCase();
+                btn.textContent = comp.ticker;
+                btn.onclick = () => selectCompany(comp.ticker);
+                chipsContainer.appendChild(btn);
+
+                // Option en módulo 2
+                const opt = document.createElement('option');
+                opt.value = comp.ticker;
+                opt.textContent = `${comp.ticker} — ${comp.name}`;
+                if (comp.ticker === currentTicker) opt.selected = true;
+                empSelector.appendChild(opt);
+            });
+        }
+
+        function filterCompanyChips() {
+            const q = document.getElementById('company-search').value.toLowerCase();
+            document.querySelectorAll('.company-chip').forEach(chip => {
+                chip.style.display = chip.dataset.search.includes(q) ? 'inline-block' : 'none';
+            });
+        }
+
+        function selectCompany(ticker) {
+            if (!COMPANIES_DB[ticker]) return;
+            currentTicker = ticker;
+            const c = COMPANIES_DB[ticker];
+            const evalData = evaluateCompanyScore(c);
+
+            initCompanySelectors();
+
+            // Actualizar Sidebar y Contexto Chat
+            document.getElementById('sidebar-ticker').textContent = c.ticker;
+            document.getElementById('sidebar-name').textContent = c.name;
+            document.getElementById('sidebar-score-badge').textContent = `${evalData.total}/100`;
+            document.getElementById('chat-context-ticker').textContent = c.ticker;
+            document.getElementById('chat-welcome-company').textContent = `${c.name} (${c.ticker})`;
+
+            // Actualizar Módulo 1: Análisis Fundamental
+            document.getElementById('an-ticker').textContent = c.ticker;
+            document.getElementById('an-exchange').textContent = c.exchange;
+            document.getElementById('an-name').textContent = c.name;
+            document.getElementById('an-sector').textContent = c.sector;
+            document.getElementById('an-price').textContent = `$${c.price.toFixed(2)}`;
+            document.getElementById('an-currency').textContent = `${c.currency} / Acción`;
+
+            // Veredicto
+            const vBox = document.getElementById('an-verdict-box');
+            const vTitle = document.getElementById('an-verdict-title');
+            const vSub = document.getElementById('an-verdict-sub');
+
+            if (evalData.total >= 80) {
+                vBox.className = "mt-2 p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-between";
+                vTitle.className = "font-bold text-emerald-400 text-base";
+                vTitle.textContent = "COMPRA FUERTE (CALIDAD)";
+                vSub.textContent = "Sólida ventaja competitiva, alta rentabilidad y buena salud.";
+            } else if (evalData.total >= 65) {
+                vBox.className = "mt-2 p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-between";
+                vTitle.className = "font-bold text-amber-400 text-base";
+                vTitle.textContent = "MANTENER / ESPERAR PRECIO";
+                vSub.textContent = "Buen negocio, pero conviene esperar mayor margen de seguridad.";
+            } else {
+                vBox.className = "mt-2 p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 flex items-center justify-between";
+                vTitle.className = "font-bold text-rose-400 text-base";
+                vTitle.textContent = "PRECAUCIÓN / REVISAR RIESGOS";
+                vSub.textContent = "Múltiplos exigentes o métricas por debajo del rango ideal.";
+            }
+
+            // Score Ring
+            document.getElementById('an-score').textContent = evalData.total;
+            const circumference = 264;
+            const offset = circumference - (evalData.total / 100) * circumference;
+            const ring = document.getElementById('score-ring');
+            ring.style.strokeDashoffset = offset;
+            ring.style.stroke = evalData.total >= 80 ? '#10b981' : (evalData.total >= 65 ? '#f59e0b' : '#f43f5e');
+
+            document.getElementById('pillar-1-score').textContent = `${evalData.p1} / 30`;
+            document.getElementById('pillar-2-score').textContent = `${evalData.p2} / 25`;
+            document.getElementById('pillar-3-score').textContent = `${evalData.p3} / 25`;
+            document.getElementById('pillar-4-score').textContent = `${evalData.p4} / 20`;
+
+            // DCF y Múltiplos
+            document.getElementById('an-dcf').textContent = `$${c.dcfValue.toFixed(2)}`;
+            const marginEl = document.getElementById('an-margin');
+            marginEl.textContent = `${evalData.discountPct >= 0 ? '+' : ''}${evalData.discountPct.toFixed(1)}%`;
+            marginEl.className = `font-mono text-lg font-bold ${evalData.discountPct >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+
+            document.getElementById('an-price-bar').textContent = `$${c.price.toFixed(2)}`;
+            document.getElementById('an-dcf-bar').textContent = `$${c.dcfValue.toFixed(2)}`;
+            const ratioWidth = Math.min(100, Math.max(15, (c.price / c.dcfValue) * 85));
+            document.getElementById('dcf-progress-bar').style.width = `${ratioWidth}%`;
+
+            document.getElementById('an-pe').textContent = `${c.pe}x`;
+            document.getElementById('an-evebitda').textContent = `${c.evEbitda}x`;
+            document.getElementById('an-div').textContent = c.divYield;
+
+            // Tabla de 4 Pilares
+            renderMetricsTable(c);
+
+            // Actualizar Módulo 2: Sobre la Empresa
+            renderCompanyProfile(c, evalData);
+        }
+
+        function renderMetricsTable(c) {
+            const m = c.metrics;
+            const rows = [
+                { pillar: "1. Rentabilidad (30%)", name: "ROIC (Retorno Capital Invertido)", val: `${m.roic}%`, ideal: "> 15.0%", status: m.roic >= 15 ? 'green' : (m.roic >= 10 ? 'yellow' : 'red'), note: "Mide si la empresa crea valor real sobre su capital." },
+                { pillar: "1. Rentabilidad (30%)", name: "Margen Operativo (EBIT)", val: `${m.opMargin}%`, ideal: "> 20.0% (o líder sector)", status: m.opMargin >= 20 ? 'green' : (m.opMargin >= 8 ? 'yellow' : 'red'), note: "Refleja poder de fijación de precios y control de costos." },
+                { pillar: "2. Salud Financiera (25%)", name: "Deuda Neta / EBITDA", val: `${m.netDebtEbitda}x`, ideal: "< 1.5x", status: m.netDebtEbitda <= 1.5 ? 'green' : (m.netDebtEbitda <= 3.0 ? 'yellow' : 'red'), note: "Años de flujo operativo necesarios para liquidar deuda." },
+                { pillar: "2. Salud Financiera (25%)", name: "Razón Circulante (Liquidez)", val: `${m.currentRatio}x`, ideal: "> 1.2x", status: m.currentRatio >= 1.2 ? 'green' : (m.currentRatio >= 1.0 ? 'yellow' : 'red'), note: "Capacidad para cubrir obligaciones a corto plazo." },
+                { pillar: "3. Crecimiento y Caja (25%)", name: "Crecimiento Ingresos (5 años)", val: `${m.revGrowth5y}% anual`, ideal: "> 10.0% anual", status: m.revGrowth5y >= 10 ? 'green' : (m.revGrowth5y >= 5 ? 'yellow' : 'red'), note: "Expansión sostenida de demanda y cuota de mercado." },
+                { pillar: "3. Crecimiento y Caja (25%)", name: "Conversión FCF / Utilidad Neta", val: `${m.fcfConversion}%`, ideal: "> 85.0%", status: m.fcfConversion >= 85 ? 'green' : (m.fcfConversion >= 65 ? 'yellow' : 'red'), note: "Confirma que las utilidades contables se vuelven efectivo real." },
+                { pillar: "4. Valuación (20%)", name: "PEG Ratio (PER / Crecimiento)", val: `${m.peg}`, ideal: "< 1.3", status: m.peg <= 1.3 ? 'green' : (m.peg <= 2.0 ? 'yellow' : 'red'), note: "Relaciona el precio pagado con el ritmo de crecimiento." },
+                { pillar: "4. Valuación (20%)", name: "PER Actual vs. Promedio 5 años", val: `${c.pe}x vs ${c.pe5yAvg}x`, ideal: "Menor al promedio", status: c.pe <= c.pe5yAvg ? 'green' : 'yellow', note: "Indica si el mercado paga una prima o descuento histórico." }
+            ];
+
+            const tbody = document.getElementById('metrics-table-body');
+            tbody.innerHTML = rows.map(r => {
+                const badgeMap = {
+                    green: '<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>Óptimo</span>',
+                    yellow: '<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-500/15 text-amber-400 border border-amber-500/30"><span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>Aceptable</span>',
+                    red: '<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-rose-500/15 text-rose-400 border border-rose-500/30"><span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>Riesgo</span>'
+                };
+                return `
+                    <tr class="hover:bg-slate-900/60 transition-colors">
+                        <td class="py-3.5 px-5 text-xs font-semibold text-slate-400">${r.pillar}</td>
+                        <td class="py-3.5 px-5 font-medium text-white">${r.name}</td>
+                        <td class="py-3.5 px-5 font-mono font-bold text-slate-200">${r.val}</td>
+                        <td class="py-3.5 px-5 font-mono text-xs text-slate-400">${r.ideal}</td>
+                        <td class="py-3.5 px-5">${badgeMap[r.status]}</td>
+                        <td class="py-3.5 px-5 text-xs text-slate-400">${r.note}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function renderCompanyProfile(c, evalData) {
+            document.getElementById('emp-header-name').textContent = `${c.name} (${c.ticker})`;
+            document.getElementById('emp-who').textContent = c.profile.who;
+            document.getElementById('emp-country').textContent = c.country;
+            document.getElementById('emp-mcap').textContent = c.marketCap;
+            document.getElementById('emp-how').textContent = c.profile.how;
+
+            const mixContainer = document.getElementById('emp-revenue-streams');
+            mixContainer.innerHTML = c.profile.revenueMix.map(item => `
+                <div>
+                    <div class="flex justify-between text-xs mb-1">
+                        <span class="text-slate-300">${item.label}</span>
+                        <span class="font-mono font-bold text-emerald-400">${item.pct}%</span>
+                    </div>
+                    <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                        <div class="h-full bg-emerald-500 rounded-full" style="width: ${item.pct}%"></div>
+                    </div>
+                </div>
+            `).join('');
+
+            document.getElementById('emp-compete').textContent = c.profile.compete;
+            document.getElementById('emp-competitors-tags').innerHTML = c.profile.competitors.map(comp => `
+                <span class="px-2.5 py-1 rounded-lg text-xs font-medium ${comp.includes('Moat') ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30' : 'bg-slate-800 text-slate-300'}">${comp}</span>
+            `).join('');
+
+            document.getElementById('emp-worth').textContent = c.profile.worth;
+            document.getElementById('emp-val-price').textContent = `$${c.price.toFixed(2)}`;
+            document.getElementById('emp-val-dcf').textContent = `$${c.dcfValue.toFixed(2)}`;
+            const stEl = document.getElementById('emp-val-status');
+            if (evalData.discountPct >= 5) {
+                stEl.textContent = `Descuento ${evalData.discountPct.toFixed(1)}%`;
+                stEl.className = "font-bold text-emerald-400 text-xs";
+            } else if (evalData.discountPct >= -5) {
+                stEl.textContent = "Precio Justo";
+                stEl.className = "font-bold text-sky-400 text-xs";
+            } else {
+                stEl.textContent = `Prima ${Math.abs(evalData.discountPct).toFixed(1)}%`;
+                stEl.className = "font-bold text-amber-400 text-xs";
+            }
+        }
+
+        // Simulación de Extracción de Estados Financieros (SEC EDGAR / IR)
+        function simulateFinancialExtraction() {
+            const consoleBox = document.getElementById('extraction-console');
+            const logs = document.getElementById('extract-logs');
+            const progress = document.getElementById('extract-progress');
+            const c = COMPANIES_DB[currentTicker];
+
+            consoleBox.classList.remove('hidden');
+            logs.innerHTML = '';
+            progress.textContent = '10%';
+
+            const steps = [
+                `[1/4] Conectando a repositorio oficial (${c.exchange}) para ${c.ticker}...`,
+                `[2/4] Descargando Estado de Resultados, Balance General y Flujo de Efectivo (XBRL/JSON)...`,
+                `[3/4] Normalizando partidas contables: ROIC (${c.metrics.roic}%), Deuda Neta/EBITDA (${c.metrics.netDebtEbitda}x) y FCF...`,
+                `[4/4] Ejecutando modelo de Flujo de Caja Descontado (DCF) -> Valor Intrínseco: $${c.dcfValue.toFixed(2)} ${c.currency}. ¡Listo!`
+            ];
+
+            steps.forEach((step, idx) => {
+                setTimeout(() => {
+                    const p = document.createElement('div');
+                    p.textContent = step;
+                    if (idx === 3) p.className = "text-emerald-400 font-semibold";
+                    logs.appendChild(p);
+                    progress.textContent = `${(idx + 1) * 25}%`;
+                    if (idx === 3) {
+                        showToast(`Estados financieros de ${c.ticker} procesados correctamente`);
+                    }
+                }, idx * 550);
+            });
+        }
+
+        // =====================================================================
+        // MÓDULO 3: PORTAFOLIO Y DIAGNÓSTICO POR EDAD
+        // =====================================================================
+        function quickAddCurrentToPortfolio() {
+            const c = COMPANIES_DB[currentTicker];
+            const assetClass = c.country.includes('México') ? 'Renta Variable Global/MX' : 'Renta Variable EE.UU.';
+            portfolio.push({
+                ticker: c.ticker,
+                name: c.name,
+                assetClass: assetClass,
+                amount: 2500,
+                beta: c.beta,
+                score: evaluateCompanyScore(c).total
+            });
+            showToast(`${c.ticker} ($2,500 USD) agregado a tu portafolio`);
+            renderPortfolio();
+        }
+
+        function addPortfolioAsset(e) {
+            e.preventDefault();
+            const ticker = document.getElementById('new-asset-ticker').value.trim().toUpperCase();
+            const assetClass = document.getElementById('new-asset-class').value;
+            const amount = parseFloat(document.getElementById('new-asset-amount').value);
+
+            if (!ticker || isNaN(amount) || amount <= 0) return;
+
+            const known = COMPANIES_DB[ticker];
+            const beta = known ? known.beta : (assetClass.includes('Renta Fija') ? 0.05 : (assetClass.includes('Fibras') ? 0.70 : 1.15));
+            const score = known ? evaluateCompanyScore(known).total : (assetClass.includes('Renta Fija') ? 92 : 78);
+
+            portfolio.push({
+                ticker,
+                name: known ? known.name : `${ticker} (Posición Manual)`,
+                assetClass,
+                amount,
+                beta,
+                score
+            });
+
+            document.getElementById('new-asset-ticker').value = '';
+            document.getElementById('new-asset-amount').value = '';
+            showToast(`Posición ${ticker} agregada al portafolio`);
+            renderPortfolio();
+        }
+
+        function removePortfolioAsset(index) {
+            portfolio.splice(index, 1);
+            renderPortfolio();
+        }
+
+        function renderPortfolio() {
+            const age = parseInt(document.getElementById('user-age').value) || 32;
+            const riskProfile = document.getElementById('user-risk').value;
+
+            const totalVal = portfolio.reduce((sum, item) => sum + item.amount, 0);
+            document.getElementById('port-total-value').textContent = `$${totalVal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+            document.getElementById('port-count').textContent = `${portfolio.length} activos`;
+
+            // Calcular Beta ponderada, Score promedio y % Renta Variable
+            let weightedBeta = 0;
+            let weightedScore = 0;
+            let equityAmount = 0;
+
+            const classTotals = {
+                "Renta Variable EE.UU.": 0,
+                "Renta Variable Global/MX": 0,
+                "Fibras / Dividendos": 0,
+                "Renta Fija / CETES": 0
+            };
+
+            portfolio.forEach(item => {
+                const weight = totalVal > 0 ? item.amount / totalVal : 0;
+                weightedBeta += item.beta * weight;
+                weightedScore += item.score * weight;
+                if (!item.assetClass.includes("Renta Fija")) {
+                    equityAmount += item.amount;
+                }
+                classTotals[item.assetClass] = (classTotals[item.assetClass] || 0) + item.amount;
+            });
+
+            const actualEquityPct = totalVal > 0 ? Math.round((equityAmount / totalVal) * 100) : 0;
+
+            // Regla teórica de asignación por edad (115 - edad ajustado por tolerancia)
+            let baseRule = 115;
+            if (riskProfile === 'conservador') baseRule = 100;
+            if (riskProfile === 'agresivo') baseRule = 125;
+            const idealEquityPct = Math.min(95, Math.max(25, baseRule - age));
+
+            document.getElementById('port-beta').textContent = weightedBeta.toFixed(2);
+            document.getElementById('port-beta-desc').textContent = weightedBeta > 1.05 ? `${Math.round((weightedBeta - 1) * 100)}% más volátil que el mercado` : `Volatilidad controlada frente al mercado`;
+            document.getElementById('port-avg-score').textContent = `${Math.round(weightedScore)} / 100`;
+            document.getElementById('port-ideal-equity').textContent = `${idealEquityPct}%`;
+            document.getElementById('port-actual-equity').textContent = `Actual: ${actualEquityPct}% Renta Variable`;
+
+            // Renderizar Alertas de Diagnóstico
+            const alertsBox = document.getElementById('portfolio-diagnostic-alerts');
+            const diffEquity = actualEquityPct - idealEquityPct;
+            let alertsHtml = '';
+
+            // 1. Diagnóstico Edad vs Renta Variable
+            if (Math.abs(diffEquity) <= 10) {
+                alertsHtml += `
+                    <div class="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs text-slate-200">
+                        <strong class="text-emerald-400 block mb-0.5">✓ Asignación Óptima para tus ${age} años (${riskProfile})</strong>
+                        Tu exposición actual a renta variable (${actualEquityPct}%) está alineada con tu horizonte de inversión sugerido (${idealEquityPct}%).
+                    </div>`;
+            } else if (diffEquity > 10) {
+                alertsHtml += `
+                    <div class="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-slate-200">
+                        <strong class="text-amber-400 block mb-0.5">⚠ Exceso de Riesgo para tu Perfil (${actualEquityPct}% vs ${idealEquityPct}% ideal)</strong>
+                        Tienes ${diffEquity}% más en acciones de lo recomendado para tu edad y perfil. Considera incrementar posición en Renta Fija / CETES para amortiguar caídas.
+                    </div>`;
+            } else {
+                alertsHtml += `
+                    <div class="p-3.5 rounded-xl bg-sky-500/10 border border-sky-500/30 text-xs text-slate-200">
+                        <strong class="text-sky-400 block mb-0.5">ℹ Portafolio Conservador (${actualEquityPct}% vs ${idealEquityPct}% ideal)</strong>
+                        A tus ${age} años tienes margen para asumir mayor crecimiento a largo plazo incrementando renta variable de alta calidad.
+                    </div>`;
+            }
+
+            // 2. Diagnóstico de Concentración
+            const maxHolding = portfolio.reduce((max, item) => item.amount > max.amount ? item : max, { amount: 0, ticker: '' });
+            const maxWeight = totalVal > 0 ? Math.round((maxHolding.amount / totalVal) * 100) : 0;
+            if (maxWeight > 35) {
+                alertsHtml += `
+                    <div class="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-slate-200">
+                        <strong class="text-rose-400 block mb-0.5">⚠ Alerta de Concentración en ${maxHolding.ticker} (${maxWeight}%)</strong>
+                        La teoría de gestión de riesgos sugiere no superar el 25%-30% en una sola emisora individual.
+                    </div>`;
+            } else {
+                alertsHtml += `
+                    <div class="p-3.5 rounded-xl bg-slate-900 border border-slate-800 text-xs text-slate-300">
+                        <strong class="text-white block mb-0.5">✓ Diversificación Saludable</strong>
+                        Tu posición principal (${maxHolding.ticker}) representa el ${maxWeight}% del portafolio, manteniendo un riesgo específico controlado.
+                    </div>`;
+            }
+
+            alertsBox.innerHTML = alertsHtml;
+
+            // Renderizar Tabla de Posiciones
+            const tbody = document.getElementById('portfolio-table-body');
+            tbody.innerHTML = portfolio.map((item, idx) => {
+                const w = totalVal > 0 ? ((item.amount / totalVal) * 100).toFixed(1) : 0;
+                return `
+                    <tr class="hover:bg-slate-900/60">
+                        <td class="py-3 px-5">
+                            <span class="font-mono font-bold text-white">${item.ticker}</span>
+                            <span class="text-xs text-slate-400 block">${item.name}</span>
+                        </td>
+                        <td class="py-3 px-5 text-xs text-slate-300">${item.assetClass}</td>
+                        <td class="py-3 px-5 font-mono font-semibold text-white">$${item.amount.toLocaleString('en-US')}</td>
+                        <td class="py-3 px-5 font-mono text-xs text-sky-400">${w}%</td>
+                        <td class="py-3 px-5 font-mono text-xs font-bold ${item.score >= 80 ? 'text-emerald-400' : 'text-amber-400'}">${item.score}/100</td>
+                        <td class="py-3 px-5 text-xs text-slate-300">Beta ${item.beta}</td>
+                        <td class="py-3 px-5 text-right">
+                            <button onclick="removePortfolioAsset(${idx})" class="text-xs text-rose-400 hover:text-rose-300 px-2 py-1 rounded bg-rose-500/10">Eliminar</button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            // Actualizar Gráfico Donut
+            updatePortfolioChart(classTotals);
+        }
+
+        function updatePortfolioChart(classTotals) {
+            const ctx = document.getElementById('portfolioChart').getContext('2d');
+            if (portfolioChartInstance) {
+                portfolioChartInstance.destroy();
+            }
+            portfolioChartInstance = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(classTotals),
+                    datasets: [{
+                        data: Object.values(classTotals),
+                        backgroundColor: ['#10b981', '#38bdf8', '#f59e0b', '#818cf8'],
+                        borderColor: '#0f172a',
+                        borderWidth: 3
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '68%',
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { color: '#cbd5e1', font: { size: 11, family: 'Inter' }, padding: 14 }
+                        }
+                    }
+                }
+            });
+        }
+
+        // =====================================================================
+        // MÓDULO 4: MERCADOS GLOBALES
+        // =====================================================================
+        function renderGlobalMarkets(regionFilter = 'ALL') {
+            const grid = document.getElementById('global-markets-grid');
+            const filtered = regionFilter === 'ALL' ? GLOBAL_MARKETS : GLOBAL_MARKETS.filter(m => m.region === regionFilter);
+
+            grid.innerHTML = filtered.map(m => {
+                const valBadge = m.valuation === 'Subvaluado'
+                    ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+                    : (m.valuation === 'Justo' ? 'bg-sky-500/15 text-sky-400 border-sky-500/30' : 'bg-amber-500/15 text-amber-400 border-amber-500/30');
+
+                const tickersHtml = m.tickers.map(t => `
+                    <button onclick="jumpToAnalysis('${t}')" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-emerald-600 hover:text-slate-950 font-mono text-xs font-bold text-emerald-400 transition-colors">
+                        ${t} ↗
+                    </button>
+                `).join('');
+
+                return `
+                    <div class="glass-card rounded-2xl p-5 flex flex-col justify-between hover:border-slate-600 transition-all">
+                        <div>
+                            <div class="flex items-start justify-between gap-2">
+                                <div>
+                                    <span class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">${m.region} • ${m.country}</span>
+                                    <h3 class="text-lg font-bold text-white mt-0.5">${m.exchange}</h3>
+                                </div>
+                                <span class="px-2.5 py-0.5 rounded-full text-xs font-medium border ${valBadge}">${m.valuation}</span>
+                            </div>
+
+                            <div class="mt-4 p-3 rounded-xl bg-slate-950/70 border border-slate-800/80 flex items-center justify-between">
+                                <div>
+                                    <span class="text-xs text-slate-400 block">${m.index}</span>
+                                    <span class="font-mono text-lg font-bold text-white">${m.points}</span>
+                                </div>
+                                <div class="text-right">
+                                    <span class="font-mono text-sm font-bold ${m.positive ? 'text-emerald-400' : 'text-rose-400'}">${m.change}</span>
+                                    <span class="text-xs text-slate-400 block">PER Mercado: <strong class="text-slate-200">${m.avgPe}</strong></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mt-4 pt-3 border-t border-slate-800">
+                            <span class="text-[11px] text-slate-400 block mb-2">Analizar emisoras representativas:</span>
+                            <div class="flex flex-wrap gap-2">${tickersHtml}</div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function filterMarkets(region) {
+            document.querySelectorAll('.mkt-filter-btn').forEach(btn => {
+                btn.className = "mkt-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700";
+            });
+            event.target.className = "mkt-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500 text-slate-950";
+            renderGlobalMarkets(region);
+        }
+
+        function jumpToAnalysis(ticker) {
+            selectCompany(ticker);
+            switchTab('analisis');
+            showToast(`Cargando estados financieros de ${ticker}`);
+        }
+
+        // =====================================================================
+        // MÓDULO 5: ASESOR IA TEÓRICO (MOTOR DE RAZONAMIENTO CONTEXTUAL)
+        // =====================================================================
+        function sendQuickPrompt(text) {
+            document.getElementById('chat-input').value = text;
+            handleChatSubmit(new Event('submit'));
+        }
+
+        function handleChatSubmit(e) {
+            e.preventDefault();
+            const input = document.getElementById('chat-input');
+            const msg = input.value.trim();
+            if (!msg) return;
+
+            appendChatBubble('user', msg);
+            input.value = '';
+
+            setTimeout(() => {
+                const reply = generateTheoreticalAIResponse(msg);
+                appendChatBubble('bot', reply);
+            }, 450);
+        }
+
+        function appendChatBubble(sender, htmlText) {
+            const container = document.getElementById('chat-messages');
+            const wrapper = document.createElement('div');
+            wrapper.className = sender === 'user' ? 'flex justify-end' : 'flex items-start gap-3';
+
+            if (sender === 'user') {
+                wrapper.innerHTML = `
+                    <div class="bg-emerald-600 text-slate-950 font-medium rounded-2xl rounded-tr-none px-4 py-3 text-sm max-w-xl shadow-md">
+                        ${htmlText}
+                    </div>
+                `;
+            } else {
+                wrapper.innerHTML = `
+                    <div class="w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 flex items-center justify-center font-bold shrink-0">α</div>
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl rounded-tl-none p-4 text-sm text-slate-200 max-w-2xl leading-relaxed space-y-2">
+                        ${htmlText}
+                    </div>
+                `;
+            }
+            container.appendChild(wrapper);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function generateTheoreticalAIResponse(query) {
+            const q = query.toLowerCase();
+            const c = COMPANIES_DB[currentTicker];
+            const evalData = evaluateCompanyScore(c);
+            const age = parseInt(document.getElementById('user-age').value) || 32;
+            const totalPort = portfolio.reduce((s, i) => s + i.amount, 0);
+
+            // Caso 1: Comparación NVDA vs MSFT
+            if (q.includes('compara') || (q.includes('nvda') && q.includes('msft'))) {
+                const msft = COMPANIES_DB['MSFT'];
+                const nvda = COMPANIES_DB['NVDA'];
+                return `
+                    <p><strong>Comparativa Teórica a Largo Plazo: MSFT vs. NVDA</strong></p>
+                    <ul class="list-disc pl-5 space-y-1 text-slate-300">
+                        <li><strong>Ventaja Competitiva (ROIC):</strong> NVIDIA lidera con un ROIC excepcional de <strong>${nvda.metrics.roic}%</strong> frente al <strong>${msft.metrics.roic}%</strong> de Microsoft, impulsado por su monopolio en chips de IA (CUDA).</li>
+                        <li><strong>Estabilidad y Recurrencia:</strong> Microsoft tiene menor volatilidad (Beta <strong>${msft.beta}</strong> vs <strong>${nvda.beta}</strong>) gracias a ingresos recurrentes en la nube y Office 365.</li>
+                        <li><strong>Valuación (Margen de Seguridad):</strong> MSFT cotiza a <strong>${msft.pe}x PER</strong> con valor intrínseco DCF de $${msft.dcfValue}, mientras NVDA cotiza a <strong>${nvda.pe}x PER</strong> (PEG ${nvda.metrics.peg}), exigiendo que mantenga tasas de crecimiento muy altas.</li>
+                    </ul>
+                    <p class="text-emerald-400 font-medium">Conclusión: MSFT es ideal como pilar defensivo de calidad; NVDA aporta mayor alfa pero requiere tolerar mayor volatilidad.</p>
+                `;
+            }
+
+            // Caso 2: Riesgo del portafolio y edad
+            if (q.includes('portafolio') || q.includes('edad') || q.includes('riesgo')) {
+                const equityAmt = portfolio.filter(i => !i.assetClass.includes('Renta Fija')).reduce((s, i) => s + i.amount, 0);
+                const eqPct = totalPort > 0 ? Math.round((equityAmt / totalPort) * 100) : 0;
+                return `
+                    <p><strong>Auditoría de tu Portafolio (Edad: ${age} años | Valor: $${totalPort.toLocaleString()} USD):</strong></p>
+                    <p>De acuerdo con la teoría moderna de asignación de activos, a tus <strong>${age} años</strong> tienes un horizonte largo que permite mantener alrededor del <strong>${115 - age}%</strong> en renta variable. Actualmente tienes <strong>${eqPct}%</strong>.</p>
+                    <p><strong>Recomendación práctica:</strong> Si buscas proteger capital ante correcciones, asegúrate de mantener al menos un 15%-20% en instrumentos de liquidez como CETES o bonos del Tesoro, y evita que una sola acción supere el 30% de tu cartera.</p>
+                `;
+            }
+
+            // Caso 3: México / Latinoamérica
+            if (q.includes('méxico') || q.includes('mexico') || q.includes('latam') || q.includes('bmv')) {
+                return `
+                    <p><strong>Oportunidades en México y Latinoamérica (Enfoque Value):</strong></p>
+                    <p>Mientras el S&P 500 cotiza cerca de 24.8x utilidades, la <strong>Bolsa Mexicana de Valores (BMV)</strong> cotiza alrededor de <strong>12.4x PER</strong>.</p>
+                    <ul class="list-disc pl-5 space-y-1 text-slate-300">
+                        <li><strong>WALMEX.MX:</strong> Cotiza a 19.2x PER (debajo de su promedio histórico de 24.5x) con un ROIC de 21.8% y dividendo superior al 3.4%.</li>
+                        <li><strong>MELI y NU:</strong> Representan el crecimiento estructural digital de la región con altos retornos sobre capital y expansión de márgenes.</li>
+                    </ul>
+                `;
+            }
+
+            // Caso Default: Análisis profundo de la empresa seleccionada actualmente
+            return `
+                <p><strong>Análisis Teórico de ${c.name} (${c.ticker}) — Score ${evalData.total}/100:</strong></p>
+                <p>Desde la filosofía de <em>Quality Investing</em> (Warren Buffett / Terry Smith), buscamos negocios con alto retorno sobre el capital y baja deuda:</p>
+                <ul class="list-disc pl-5 space-y-1 text-slate-300">
+                    <li><strong>Calidad del Negocio:</strong> Su ROIC es de <strong>${c.metrics.roic}%</strong> (el rango teórico ideal es >15%), lo que confirma un fuerte foso económico (${c.profile.competitors.find(x => x.includes('Moat')) || 'Ventaja competitiva'}).</li>
+                    <li><strong>Solvencia:</strong> Su relación Deuda Neta/EBITDA es de <strong>${c.metrics.netDebtEbitda}x</strong>, un nivel muy sano que evita riesgos de insolvencia en ciclos de tasas altas.</li>
+                    <li><strong>Valuación DCF:</strong> Frente a su precio actual de <strong>$${c.price.toFixed(2)}</strong>, nuestro modelo estima un valor intrínseco de <strong>$${c.dcfValue.toFixed(2)}</strong> (${evalData.discountPct >= 0 ? `margen de seguridad del ${evalData.discountPct.toFixed(1)}%` : `prima del ${Math.abs(evalData.discountPct).toFixed(1)}%`}).</li>
+                </ul>
+            `;
+        }
+
+        // =====================================================================
+        // MÓDULO 6: SUGERENCIAS Y ROADMAP
+        // =====================================================================
+        function renderSuggestions() {
+            const list = document.getElementById('suggestions-list');
+            const sorted = [...suggestions].sort((a, b) => b.votes - a.votes);
+
+            list.innerHTML = sorted.map(s => `
+                <div class="glass-card rounded-2xl p-5 flex items-start justify-between gap-4">
+                    <div>
+                        <span class="px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-slate-800 text-emerald-400 border border-slate-700">${s.category}</span>
+                        <h4 class="font-bold text-white text-base mt-2">${s.title}</h4>
+                        <p class="text-xs text-slate-400 mt-1 leading-relaxed">${s.desc}</p>
+                    </div>
+                    <button onclick="upvoteSuggestion(${s.id})" class="shrink-0 flex flex-col items-center justify-center px-3.5 py-2 rounded-xl border transition-all ${s.voted ? 'bg-emerald-500/20 border-emerald-500 text-emerald-400' : 'bg-slate-900 border-slate-700 text-slate-300 hover:border-slate-500'}">
+                        <svg class="w-4 h-4 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7"/></svg>
+                        <span class="font-mono text-xs font-bold">${s.votes}</span>
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function upvoteSuggestion(id) {
+            const item = suggestions.find(s => s.id === id);
+            if (!item) return;
+            item.voted = !item.voted;
+            item.votes += item.voted ? 1 : -1;
+            renderSuggestions();
+        }
+
+        function addSuggestion(e) {
+            e.preventDefault();
+            const title = document.getElementById('sug-title').value.trim();
+            const category = document.getElementById('sug-category').value;
+            const desc = document.getElementById('sug-desc').value.trim();
+
+            if (!title || !desc) return;
+
+            suggestions.unshift({
+                id: Date.now(),
+                title,
+                category,
+                desc,
+                votes: 1,
+                voted: true
+            });
+
+            document.getElementById('sug-title').value = '';
+            document.getElementById('sug-desc').value = '';
+            renderSuggestions();
+            showToast('¡Sugerencia agregada al roadmap!');
+        }
+
+        // Inicialización al cargar la página
+        window.addEventListener('DOMContentLoaded', () => {
+            selectCompany('MSFT');
+            renderGlobalMarkets('ALL');
+            renderSuggestions();
+        });
+    </script>
+</body>
+</html>
