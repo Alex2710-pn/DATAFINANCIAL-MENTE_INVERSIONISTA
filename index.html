@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AlphaScope Pro | Mente Inversionista</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
     body { background-color: #090d16; color: #f1f5f9; font-family: system-ui, -apple-system, sans-serif; }
     .card { background-color: #111827; border: 1px solid #1f2937; border-radius: 0.75rem; }
@@ -63,17 +64,24 @@
   <!-- CONTENIDO PRINCIPAL DERECHO -->
   <div class="flex-1 flex flex-col min-w-0">
 
-    <!-- Barra Superior de Búsqueda -->
-    <header class="bg-gray-950/80 border-b border-gray-800 px-6 py-4 sticky top-0 z-20 backdrop-blur">
+    <!-- Barra Superior con Autocompletado -->
+    <header class="bg-gray-950/90 border-b border-gray-800 px-6 py-4 sticky top-0 z-30 backdrop-blur">
       <div class="max-w-6xl mx-auto flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
-        <div class="flex-1 flex items-center bg-gray-900 border border-gray-700 rounded-lg px-3 focus-within:border-blue-500">
-          <span class="text-gray-400 text-sm mr-2">🔍</span>
-          <input id="tickerInput" type="text" value="MSFT" placeholder="Buscar ticker (ej. MSFT, AAPL, NVDA, KO, GOOGL, V, MELI)..."
-            onkeydown="if(event.key==='Enter') analyzeTicker()"
-            class="w-full bg-transparent py-2 text-sm text-white focus:outline-none uppercase" />
+        <div class="relative flex-1">
+          <div class="flex items-center bg-gray-900 border border-gray-700 rounded-lg px-3 focus-within:border-blue-500">
+            <span class="text-gray-400 text-sm mr-2">🔍</span>
+            <input id="tickerInput" type="text" value="MSFT" autocomplete="off"
+              placeholder="Escribe nombre o ticker (ej. Sea, Nvidia, Walmart, AAPL, WALMEX.MX)..."
+              oninput="handleSearchInput(this.value)"
+              onkeydown="if(event.key==='Enter'){ hideSuggestions(); analyzeTicker(); }"
+              class="w-full bg-transparent py-2 text-sm text-white focus:outline-none" />
+          </div>
+          <!-- Lista desplegable de autocompletado -->
+          <div id="autocompleteDropdown" class="hidden absolute left-0 right-0 mt-1 bg-gray-900 border border-gray-700 rounded-lg shadow-2xl z-50 max-h-64 overflow-y-auto divide-y divide-gray-800"></div>
         </div>
+
         <div class="flex gap-2">
-          <button onclick="analyzeTicker()" id="analyzeBtn"
+          <button onclick="hideSuggestions(); analyzeTicker()" id="analyzeBtn"
             class="bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold px-5 py-2 rounded-lg transition">
             Analizar Reportes
           </button>
@@ -85,7 +93,7 @@
       </div>
 
       <div id="loadingNotice" class="max-w-6xl mx-auto hidden mt-2.5 text-xs text-blue-300">
-        Extrayendo estados financieros y calculando ratios teóricos... (Si el servidor gratuito estaba en reposo, puede tardar ~40s).
+        Extrayendo estados financieros y calculando ratios teóricos...
       </div>
       <div id="errorNotice" class="max-w-6xl mx-auto hidden mt-2.5 text-xs text-red-300 bg-red-950/50 border border-red-800 rounded-lg p-2.5"></div>
     </header>
@@ -96,6 +104,7 @@
       <!-- 1. ANÁLISIS Y SCORING -->
       <div id="tab-analisis" class="space-y-6">
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <!-- Tarjeta de Veredicto -->
           <div class="card p-6 flex flex-col justify-between">
             <div>
               <div class="flex justify-between items-start gap-2">
@@ -128,17 +137,47 @@
             </div>
           </div>
 
-          <div class="card p-6 lg:col-span-2">
-            <h3 class="font-semibold text-base mb-4 text-white">Desglose de los 4 Pilares Fundamentales</h3>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4" id="pillarsGrid"></div>
+          <!-- Gráfica de Barras + Línea con Puntos + Simulador de Horizonte -->
+          <div class="card p-6 lg:col-span-2 flex flex-col justify-between">
+            <div>
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <h3 class="font-semibold text-base text-white">Desglose Gráfico de los 4 Pilares Fundamentales</h3>
+                <span class="text-[11px] text-gray-400">Barras: Puntos obtenidos · Línea: Puntaje máximo</span>
+              </div>
+              <div class="h-56 w-full bg-gray-900/60 p-3 rounded-xl border border-gray-800">
+                <canvas id="pillarsChart"></canvas>
+              </div>
+            </div>
 
-            <h3 class="font-semibold text-base mt-6 mb-3 text-white">Métricas Clave Extraídas</h3>
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm" id="metricsGrid"></div>
+            <!-- Simulador de Horizonte en Años y Conveniencia de Compra -->
+            <div class="mt-5 p-4 rounded-xl bg-gray-900 border border-gray-800">
+              <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+                <div>
+                  <h4 class="text-sm font-bold text-blue-400">Simulador de Horizonte y Conveniencia de Compra</h4>
+                  <p class="text-xs text-gray-400">Elige a cuántos años planeas mantener esta inversión</p>
+                </div>
+                <div class="flex items-center gap-3">
+                  <label class="text-xs text-gray-300">Monto ($):</label>
+                  <input id="simAmount" type="number" value="1000" min="100" step="100" oninput="updateHorizonSimulation()"
+                    class="w-24 bg-gray-950 border border-gray-700 rounded px-2.5 py-1 text-xs text-white" />
+                  <label class="text-xs text-gray-300">Años: <strong id="horizonYearsLabel" class="text-blue-400">5 años</strong></label>
+                  <input id="horizonYears" type="range" min="1" max="25" value="5" oninput="updateHorizonSimulation()"
+                    class="w-28 accent-blue-500 cursor-pointer" />
+                </div>
+              </div>
+              <div id="horizonResultBox" class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs"></div>
+            </div>
           </div>
+        </div>
+
+        <!-- Métricas Clave Extraídas -->
+        <div class="card p-6">
+          <h3 class="font-semibold text-base mb-3 text-white">Métricas Clave Extraídas de Estados Financieros</h3>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm" id="metricsGrid"></div>
         </div>
       </div>
 
-      <!-- 2. SOBRE LA EMPRESA -->
+      <!-- 2. SOBRE LA EMPRESA (SIN CAMBIOS) -->
       <div id="tab-empresa" class="hidden space-y-6">
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div class="card p-6">
@@ -160,19 +199,19 @@
         </div>
       </div>
 
-      <!-- 3. MI PORTAFOLIO -->
+      <!-- 3. MI PORTAFOLIO (COMPRAR, VENDER, EDITAR Y SECTOR AUTOMÁTICO) -->
       <div id="tab-portafolio" class="hidden space-y-6">
         <div class="card p-6">
           <div class="flex flex-wrap items-end justify-between gap-4 mb-6">
             <div>
-              <h2 class="text-lg font-bold text-white">Diagnóstico de Portafolio y Riesgo por Edad</h2>
-              <p class="text-xs text-gray-400">Calcula Beta ponderada, concentración sectorial y asignación sugerida.</p>
+              <h2 class="text-lg font-bold text-white">Gestión y Diagnóstico de Portafolio</h2>
+              <p class="text-xs text-gray-400">Compra, vende o edita tus posiciones; el sector y precio se extraen automáticamente al agregar.</p>
             </div>
             <div class="flex flex-wrap items-end gap-3">
               <div>
                 <label class="block text-xs text-gray-400 mb-1">Tu Edad</label>
                 <input id="userAge" type="number" value="30" min="18" max="99"
-                  class="w-24 bg-gray-900 border border-gray-700 rounded-lg px-3 py-1.5 text-sm" />
+                  class="w-20 bg-gray-900 border border-gray-700 rounded-lg px-3 py-1.5 text-sm" />
               </div>
               <div>
                 <label class="block text-xs text-gray-400 mb-1">Perfil de Riesgo</label>
@@ -182,21 +221,27 @@
                   <option value="agresivo">Agresivo</option>
                 </select>
               </div>
+              <button onclick="refreshPortfolioPrices()" class="bg-gray-800 hover:bg-gray-700 px-3.5 py-1.5 rounded-lg text-sm font-medium">
+                ↻ Actualizar Precios y Sectores
+              </button>
               <button onclick="diagnosePortfolio()" class="bg-blue-600 hover:bg-blue-500 px-4 py-1.5 rounded-lg text-sm font-semibold">
                 Diagnosticar
               </button>
             </div>
           </div>
 
-          <div class="grid grid-cols-2 sm:grid-cols-6 gap-2 mb-4 bg-gray-900/70 p-3 rounded-lg border border-gray-800">
-            <input id="pTicker" placeholder="Ticker (ej. NVDA)" class="bg-gray-950 border border-gray-700 rounded px-2.5 py-1.5 text-xs uppercase" />
-            <input id="pShares" type="number" placeholder="Títulos" class="bg-gray-950 border border-gray-700 rounded px-2.5 py-1.5 text-xs" />
-            <input id="pAvgPrice" type="number" placeholder="Costo Prom ($)" class="bg-gray-950 border border-gray-700 rounded px-2.5 py-1.5 text-xs" />
-            <input id="pCurPrice" type="number" placeholder="Precio Hoy ($)" class="bg-gray-950 border border-gray-700 rounded px-2.5 py-1.5 text-xs" />
-            <input id="pSector" placeholder="Sector (ej. Tech)" class="bg-gray-950 border border-gray-700 rounded px-2.5 py-1.5 text-xs" />
-            <button onclick="manualAddHolding()" class="bg-emerald-600 hover:bg-emerald-500 rounded text-xs font-semibold py-1.5">Agregar</button>
+          <!-- Formulario rápido para agregar posición (extrae sector y precio si no los pones) -->
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 mb-4 bg-gray-900/70 p-3 rounded-lg border border-gray-800">
+            <input id="pTicker" placeholder="Ticker (ej. NVDA, SE)" class="bg-gray-950 border border-gray-700 rounded px-2.5 py-1.5 text-xs uppercase" />
+            <input id="pShares" type="number" step="any" placeholder="Títulos" class="bg-gray-950 border border-gray-700 rounded px-2.5 py-1.5 text-xs" />
+            <input id="pAvgPrice" type="number" step="any" placeholder="Costo Prom ($) (opcional)" class="bg-gray-950 border border-gray-700 rounded px-2.5 py-1.5 text-xs" />
+            <input id="pSector" placeholder="Sector (auto si lo dejas vacío)" class="bg-gray-950 border border-gray-700 rounded px-2.5 py-1.5 text-xs" />
+            <button onclick="manualAddHolding()" id="addHoldBtn" class="bg-emerald-600 hover:bg-emerald-500 rounded text-xs font-semibold py-1.5">
+              + Agregar Posición
+            </button>
           </div>
 
+          <!-- Tabla con botones de Comprar, Vender y Editar -->
           <div class="overflow-x-auto">
             <table class="w-full text-left text-sm">
               <thead class="text-xs text-gray-400 border-b border-gray-800">
@@ -207,7 +252,7 @@
                   <th class="py-2">Precio Actual</th>
                   <th class="py-2">Valor Total</th>
                   <th class="py-2">Sector</th>
-                  <th class="py-2">Acción</th>
+                  <th class="py-2 text-right">Operar / Editar</th>
                 </tr>
               </thead>
               <tbody id="portfolioBody" class="divide-y divide-gray-800/70"></tbody>
@@ -219,34 +264,42 @@
         </div>
       </div>
 
-      <!-- 4. BOLSAS DEL MUNDO -->
+      <!-- 4. BOLSAS DEL MUNDO CON COTIZACIÓN EN TIEMPO REAL -->
       <div id="tab-mercados" class="hidden space-y-6">
         <div class="card p-6">
-          <h2 class="text-lg font-bold mb-1 text-white">Bolsas Globales en una Sola App</h2>
-          <p class="text-xs text-gray-400 mb-5">Selecciona una emisora de referencia para cargar su análisis fundamental.</p>
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-4" id="globalMarketsGrid"></div>
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+            <div>
+              <h2 class="text-lg font-bold text-white">Bolsas Globales — Cotizaciones en Tiempo Real</h2>
+              <p class="text-xs text-gray-400">Haz clic en cualquier emisora para cargar su análisis fundamental completo.</p>
+            </div>
+            <button onclick="loadGlobalQuotes()" class="bg-blue-600 hover:bg-blue-500 px-3.5 py-1.5 rounded-lg text-xs font-semibold">
+              ↻ Actualizar Cotizaciones
+            </button>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-5" id="globalMarketsGrid"></div>
         </div>
       </div>
 
-      <!-- 5. ASESOR IA -->
+      <!-- 5. ASESOR IA CON FORMATO ORDENADO -->
       <div id="tab-chat" class="hidden">
-        <div class="card p-6 flex flex-col h-[540px]">
+        <div class="card p-6 flex flex-col h-[560px]">
           <div class="flex justify-between items-center pb-3 border-b border-gray-800">
             <div>
               <h2 class="font-bold text-base text-white">Asesor Teórico de Inversiones</h2>
-              <p class="text-xs text-gray-400">Analiza comparaciones, ratios y decisiones con el contexto de la empresa y tu portafolio.</p>
+              <p class="text-xs text-gray-400">Respuestas estructuradas bajo el contexto de la acción en pantalla y tu portafolio.</p>
             </div>
             <span class="text-xs px-2.5 py-1 rounded bg-blue-950 text-blue-300 border border-blue-800">Gemini IA</span>
           </div>
 
-          <div id="chatMessages" class="flex-1 overflow-y-auto py-4 space-y-3 text-sm">
-            <div class="bg-gray-900 border border-gray-800 rounded-xl p-3.5 max-w-2xl text-gray-200">
-              Hola. Tengo cargado el análisis fundamental de la empresa en pantalla y la composición de tu portafolio. ¿Qué métrica, comparación o escenario de compra quieres evaluar?
+          <div id="chatMessages" class="flex-1 overflow-y-auto py-4 space-y-4 text-sm">
+            <div class="bg-gray-900 border border-gray-800 rounded-xl p-4 max-w-3xl text-gray-200 leading-relaxed">
+              <h4 class="font-bold text-blue-400 text-xs uppercase tracking-wider mb-1">Asesor Listo</h4>
+              Tengo cargado el análisis fundamental de la empresa actual y tu portafolio. Pregúntame sobre valuación, ventajas competitivas, riesgos o cómo encaja en tu estrategia.
             </div>
           </div>
 
           <div class="pt-3 border-t border-gray-800 flex gap-2">
-            <input id="chatInput" type="text" maxlength="1400" placeholder="Ej. Compara los márgenes y valuación de esta empresa frente a los rangos ideales..."
+            <input id="chatInput" type="text" maxlength="1400" placeholder="Ej. Analiza si esta empresa tiene ventaja competitiva y qué riesgos vigilar..."
               onkeydown="if(event.key==='Enter') sendChat()"
               class="flex-1 bg-gray-900 border border-gray-700 rounded-lg px-3.5 py-2 text-sm focus:outline-none focus:border-blue-500" />
             <button onclick="sendChat()" class="bg-blue-600 hover:bg-blue-500 px-5 py-2 rounded-lg text-sm font-semibold">
@@ -273,12 +326,43 @@
     </main>
   </div>
 
+  <!-- MODAL PARA COMPRAR / VENDER / EDITAR POSICIÓN -->
+  <div id="tradeModal" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="card p-6 max-w-md w-full space-y-4">
+      <div class="flex justify-between items-center border-b border-gray-800 pb-3">
+        <h3 id="modalTitle" class="font-bold text-base text-white">Operar Posición</h3>
+        <button onclick="closeTradeModal()" class="text-gray-400 hover:text-white text-lg">✕</button>
+      </div>
+      <div class="space-y-3 text-sm">
+        <div>
+          <label id="modalQtyLabel" class="block text-xs text-gray-400 mb-1">Cantidad de Títulos</label>
+          <input id="modalQty" type="number" step="any" min="0.0001" class="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-white" />
+        </div>
+        <div>
+          <label id="modalPriceLabel" class="block text-xs text-gray-400 mb-1">Precio por Acción ($)</label>
+          <input id="modalPrice" type="number" step="any" min="0" class="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-white" />
+        </div>
+        <div id="modalSectorWrapper" class="hidden">
+          <label class="block text-xs text-gray-400 mb-1">Sector</label>
+          <input id="modalSector" type="text" class="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-white" />
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeTradeModal()" class="px-4 py-2 rounded-lg bg-gray-800 hover:bg-gray-700 text-xs font-medium">Cancelar</button>
+        <button onclick="confirmTradeModal()" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-xs font-semibold">Guardar Operación</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     const API_BASE_URL = "https://alphascope-backend-ut8s.onrender.com";
 
     let currentAnalysis = null;
     let lastDiagnosis = null;
     let chatHistory = [];
+    let pillarsChartInstance = null;
+    let searchTimer = null;
+    let activeTrade = { idx: -1, mode: "buy" };
 
     let holdings = JSON.parse(localStorage.getItem("alphascope_holdings")) || [
       { ticker: "MSFT", shares: 5, avg_price: 390, current_price: 438.5, sector: "Technology", beta: 0.95 },
@@ -292,9 +376,9 @@
     ];
 
     const globalExchanges = [
-      { region: "Norteamérica", markets: "NYSE · NASDAQ · TSX · BMV (México)", samples: ["MSFT", "AAPL", "NVDA", "V", "KO"] },
-      { region: "Europa", markets: "LSE (Londres) · XETRA · Euronext", samples: ["ASML", "NVO", "SAP"] },
-      { region: "Asia y Emergentes", markets: "TSE (Tokio) · HKEX · B3 (Brasil)", samples: ["TSM", "MELI", "NU", "SONY"] }
+      { region: "Norteamérica", markets: "NYSE · NASDAQ · TSX · BMV (México)", samples: ["MSFT", "AAPL", "NVDA", "V", "KO", "WALMEX.MX"] },
+      { region: "Europa", markets: "LSE (Londres) · XETRA · Euronext", samples: ["ASML", "NVO", "SAP", "MC.PA"] },
+      { region: "Asia y Emergentes", markets: "TSE (Tokio) · HKEX · B3 (Brasil)", samples: ["TSM", "SE", "MELI", "NU"] }
     ];
 
     function switchTab(tabId) {
@@ -308,7 +392,58 @@
       const activeBtn = document.getElementById("btn-" + tabId);
       activeBtn.classList.remove("nav-inactive");
       activeBtn.classList.add("nav-active");
+
+      if (tabId === "mercados") loadGlobalQuotes();
     }
+
+    // --- 1. AUTOCOMPLETADO EN BUSCADOR ---
+    function handleSearchInput(val) {
+      clearTimeout(searchTimer);
+      const q = val.trim();
+      if (q.length < 2) {
+        hideSuggestions();
+        return;
+      }
+      searchTimer = setTimeout(async () => {
+        try {
+          const res = await fetch(`${API_BASE_URL}/api/search?q=${encodeURIComponent(q)}`);
+          const data = await res.json();
+          const drop = document.getElementById("autocompleteDropdown");
+          if (!data.results || !data.results.length) {
+            hideSuggestions();
+            return;
+          }
+          drop.innerHTML = data.results.map(item => `
+            <button type="button" onclick="selectSuggestion('${item.symbol}')"
+              class="w-full px-4 py-2.5 text-left hover:bg-gray-800 flex items-center justify-between gap-2 text-xs">
+              <div>
+                <span class="font-bold text-blue-400 mr-2">${item.symbol}</span>
+                <span class="text-gray-200">${item.name}</span>
+              </div>
+              <span class="text-[10px] px-2 py-0.5 rounded bg-gray-950 text-gray-400 border border-gray-800">${item.exchange}</span>
+            </button>`).join("");
+          drop.classList.remove("hidden");
+        } catch (e) {
+          hideSuggestions();
+        }
+      }, 280);
+    }
+
+    function selectSuggestion(symbol) {
+      document.getElementById("tickerInput").value = symbol;
+      hideSuggestions();
+      analyzeTicker(symbol);
+    }
+
+    function hideSuggestions() {
+      document.getElementById("autocompleteDropdown").classList.add("hidden");
+    }
+
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest("#tickerInput") && !e.target.closest("#autocompleteDropdown")) {
+        hideSuggestions();
+      }
+    });
 
     async function checkBackendHealth() {
       const badge = document.getElementById("apiStatusBadge");
@@ -354,6 +489,7 @@
       }
     }
 
+    // --- 2. RENDERIZADO DE SCORING + GRÁFICA BARRAS/LÍNEA + HORIZONTE ---
     function renderAnalysis(payload) {
       const c = payload.company;
       const a = payload.analysis;
@@ -382,27 +518,56 @@
       document.getElementById("dcfValue").textContent = `$${Number(c.dcf_intrinsic_value).toFixed(2)}`;
       document.getElementById("mosValue").textContent = `${a.margin_of_safety_pct > 0 ? "+" : ""}${a.margin_of_safety_pct}%`;
 
+      // Gráfica combinada: Barras (Puntos obtenidos) + Línea con puntos (Máximo teórico)
       const b = a.breakdown;
-      const pillars = [
-        { name: "1. Rentabilidad y Moat", score: b.rentabilidad_moat.score, max: b.rentabilidad_moat.max },
-        { name: "2. Salud Financiera", score: b.salud_financiera.score, max: b.salud_financiera.max },
-        { name: "3. Crecimiento y Caja", score: b.crecimiento_caja.score, max: b.crecimiento_caja.max },
-        { name: "4. Valuación y Margen", score: b.valuacion.score, max: b.valuacion.max }
-      ];
+      const labels = ["Rentabilidad & Moat", "Salud Financiera", "Crecimiento & Caja", "Valuación & Margen"];
+      const obtained = [b.rentabilidad_moat.score, b.salud_financiera.score, b.crecimiento_caja.score, b.valuacion.score];
+      const maxPoints = [b.rentabilidad_moat.max, b.salud_financiera.max, b.crecimiento_caja.max, b.valuacion.max];
 
-      document.getElementById("pillarsGrid").innerHTML = pillars.map(p => {
-        const pct = Math.round((p.score / p.max) * 100);
-        return `
-          <div class="bg-gray-900 p-3.5 rounded-lg border border-gray-800">
-            <div class="flex justify-between text-xs mb-1.5">
-              <span class="font-medium text-gray-200">${p.name}</span>
-              <span class="font-bold text-blue-400">${p.score} / ${p.max}</span>
-            </div>
-            <div class="w-full bg-gray-800 h-2 rounded-full overflow-hidden">
-              <div class="bg-blue-500 h-2 rounded-full" style="width:${pct}%"></div>
-            </div>
-          </div>`;
-      }).join("");
+      const ctx = document.getElementById("pillarsChart").getContext("2d");
+      if (pillarsChartInstance) pillarsChartInstance.destroy();
+      pillarsChartInstance = new Chart(ctx, {
+        data: {
+          labels,
+          datasets: [
+            {
+              type: "bar",
+              label: "Puntos Obtenidos",
+              data: obtained,
+              backgroundColor: "rgba(37, 99, 235, 0.75)",
+              borderColor: "#3b82f6",
+              borderWidth: 1.5,
+              borderRadius: 6,
+              barPercentage: 0.5
+            },
+            {
+              type: "line",
+              label: "Puntaje Máximo Ideal",
+              data: maxPoints,
+              borderColor: "#10b981",
+              backgroundColor: "#10b981",
+              borderWidth: 2.5,
+              pointRadius: 5,
+              pointHoverRadius: 7,
+              tension: 0.25,
+              fill: false
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { labels: { color: "#cbd5e1", font: { size: 11 } } }
+          },
+          scales: {
+            x: { ticks: { color: "#94a3b8", font: { size: 11 } }, grid: { color: "rgba(51,65,85,0.3)" } },
+            y: { beginAtZero: true, max: 35, ticks: { color: "#94a3b8", font: { size: 11 } }, grid: { color: "rgba(51,65,85,0.3)" } }
+          }
+        }
+      });
+
+      updateHorizonSimulation();
 
       const metrics = [
         { label: "ROIC", val: `${(c.roic * 100).toFixed(1)}%` },
@@ -421,6 +586,7 @@
           <p class="font-bold text-white mt-0.5">${m.val}</p>
         </div>`).join("");
 
+      // Módulo 2: Sobre la empresa (sin cambios)
       document.getElementById("aboutWho").textContent = c.description || "Información corporativa reportada en bolsa.";
       document.getElementById("aboutModel").textContent = c.business_model;
       document.getElementById("aboutMoat").textContent = c.moat;
@@ -430,50 +596,216 @@
         `(margen de seguridad de ${a.margin_of_safety_pct}%).`;
     }
 
+    function updateHorizonSimulation() {
+      const years = parseInt(document.getElementById("horizonYears").value || "5", 10);
+      const amount = parseFloat(document.getElementById("simAmount").value || "1000");
+      document.getElementById("horizonYearsLabel").textContent = `${years} ${years === 1 ? "año" : "años"}`;
+
+      if (!currentAnalysis) return;
+      const c = currentAnalysis.company;
+      const a = currentAnalysis.analysis;
+
+      // Tasa compuesta anual prudente acotada entre 4% y 18%
+      const rawRate = Number(c.eps_cagr_5y || c.revenue_cagr_5y || 0.08);
+      const annualRate = Math.min(Math.max(rawRate, 0.04), 0.18);
+      const futureValue = amount * Math.pow(1 + annualRate, years);
+      const gainPct = ((futureValue - amount) / amount) * 100;
+
+      let advice = "";
+      let adviceColor = "text-amber-300";
+      if (a.total_score >= 75 && years >= 3 && a.margin_of_safety_pct >= -10) {
+        advice = "SÍ CONVIENE (Calidad sólida y horizonte adecuado para interés compuesto).";
+        adviceColor = "text-emerald-400";
+      } else if (years < 3) {
+        advice = "HORIZONTE CORTO (En menos de 3 años predomina la volatilidad de mercado).";
+        adviceColor = "text-amber-300";
+      } else if (a.total_score < 60) {
+        advice = "NO CONVIENE (Fundamentales débiles para mantener a largo plazo).";
+        adviceColor = "text-rose-400";
+      } else {
+        advice = "CONVIENE CON COMPRAS ESCALONADAS (Buena empresa, vigila precio de entrada).";
+        adviceColor = "text-blue-300";
+      }
+
+      document.getElementById("horizonResultBox").innerHTML = `
+        <div class="bg-gray-950 p-3 rounded-lg border border-gray-800">
+          <p class="text-gray-400">Valor Estimado en ${years} años</p>
+          <p class="text-lg font-bold text-white mt-0.5">$${futureValue.toLocaleString("en-US", { maximumFractionDigits: 2 })}</p>
+          <p class="text-[11px] text-emerald-400">+${gainPct.toFixed(1)}% acumulado (~${(annualRate * 100).toFixed(1)}% anual)</p>
+        </div>
+        <div class="bg-gray-950 p-3 rounded-lg border border-gray-800 sm:col-span-2 flex flex-col justify-center">
+          <p class="text-gray-400 mb-0.5">Veredicto según tu Horizonte (${years} años) y Scoring (${a.total_score}/100)</p>
+          <p class="font-bold ${adviceColor}">${advice}</p>
+        </div>`;
+    }
+
+    // --- 4. MI PORTAFOLIO (COMPRAR, VENDER, EDITAR Y SECTOR AUTOMÁTICO) ---
     function renderPortfolioTable() {
       localStorage.setItem("alphascope_holdings", JSON.stringify(holdings));
       const tbody = document.getElementById("portfolioBody");
       tbody.innerHTML = holdings.map((h, idx) => `
         <tr>
           <td class="py-2.5 font-bold text-blue-400">${h.ticker}</td>
-          <td class="py-2.5">${h.shares}</td>
+          <td class="py-2.5">${Number(h.shares).toFixed(2).replace(/\.00$/, "")}</td>
           <td class="py-2.5">$${Number(h.avg_price).toFixed(2)}</td>
           <td class="py-2.5">$${Number(h.current_price).toFixed(2)}</td>
           <td class="py-2.5 font-semibold">$${(h.shares * h.current_price).toFixed(2)}</td>
-          <td class="py-2.5 text-xs text-gray-400">${h.sector}</td>
-          <td class="py-2.5">
-            <button onclick="removeHolding(${idx})" class="text-xs text-rose-400 hover:underline">Quitar</button>
+          <td class="py-2.5"><span class="text-[11px] px-2 py-0.5 rounded bg-gray-800 text-gray-300">${h.sector}</span></td>
+          <td class="py-2.5 text-right space-x-1 whitespace-nowrap">
+            <button onclick="openTradeModal(${idx}, 'buy')" class="px-2 py-1 rounded bg-emerald-600/20 hover:bg-emerald-600/40 text-emerald-300 text-xs font-semibold" title="Comprar más">+ Comprar</button>
+            <button onclick="openTradeModal(${idx}, 'sell')" class="px-2 py-1 rounded bg-amber-600/20 hover:bg-amber-600/40 text-amber-300 text-xs font-semibold" title="Vender títulos">- Vender</button>
+            <button onclick="openTradeModal(${idx}, 'edit')" class="px-2 py-1 rounded bg-blue-600/20 hover:bg-blue-600/40 text-blue-300 text-xs font-semibold" title="Editar posición">Editar</button>
+            <button onclick="removeHolding(${idx})" class="px-2 py-1 rounded bg-rose-600/20 hover:bg-rose-600/40 text-rose-300 text-xs font-semibold">✕</button>
           </td>
         </tr>`).join("");
+    }
+
+    function openTradeModal(idx, mode) {
+      activeTrade = { idx, mode };
+      const h = holdings[idx];
+      const modal = document.getElementById("tradeModal");
+      const title = document.getElementById("modalTitle");
+      const qtyLabel = document.getElementById("modalQtyLabel");
+      const priceLabel = document.getElementById("modalPriceLabel");
+      const sectorWrap = document.getElementById("modalSectorWrapper");
+
+      if (mode === "buy") {
+        title.textContent = `Comprar más títulos de ${h.ticker}`;
+        qtyLabel.textContent = "Títulos a sumar (+)";
+        priceLabel.textContent = "Precio de compra ($)";
+        document.getElementById("modalQty").value = 1;
+        document.getElementById("modalPrice").value = h.current_price;
+        sectorWrap.classList.add("hidden");
+      } else if (mode === "sell") {
+        title.textContent = `Vender títulos de ${h.ticker} (Tienes: ${h.shares})`;
+        qtyLabel.textContent = "Títulos a restar (-)";
+        priceLabel.textContent = "Precio de venta ($)";
+        document.getElementById("modalQty").value = 1;
+        document.getElementById("modalPrice").value = h.current_price;
+        sectorWrap.classList.add("hidden");
+      } else {
+        title.textContent = `Editar posición de ${h.ticker}`;
+        qtyLabel.textContent = "Total de Títulos";
+        priceLabel.textContent = "Costo Promedio ($)";
+        document.getElementById("modalQty").value = h.shares;
+        document.getElementById("modalPrice").value = h.avg_price;
+        document.getElementById("modalSector").value = h.sector;
+        sectorWrap.classList.remove("hidden");
+      }
+      modal.classList.remove("hidden");
+    }
+
+    function closeTradeModal() {
+      document.getElementById("tradeModal").classList.add("hidden");
+    }
+
+    function confirmTradeModal() {
+      const { idx, mode } = activeTrade;
+      if (idx < 0 || !holdings[idx]) return;
+      const h = holdings[idx];
+      const qty = parseFloat(document.getElementById("modalQty").value);
+      const price = parseFloat(document.getElementById("modalPrice").value);
+      if (isNaN(qty) || qty <= 0) return;
+
+      if (mode === "buy") {
+        const totalCost = (h.shares * h.avg_price) + (qty * (price || h.current_price));
+        h.shares += qty;
+        h.avg_price = totalCost / h.shares;
+        if (price > 0) h.current_price = price;
+      } else if (mode === "sell") {
+        if (qty >= h.shares) {
+          holdings.splice(idx, 1);
+        } else {
+          h.shares -= qty;
+        }
+      } else {
+        h.shares = qty;
+        if (!isNaN(price) && price >= 0) h.avg_price = price;
+        const sec = document.getElementById("modalSector").value.trim();
+        if (sec) h.sector = sec;
+      }
+
+      closeTradeModal();
+      renderPortfolioTable();
+      diagnosePortfolio();
     }
 
     function addCurrentToPortfolio() {
       if (!currentAnalysis) return;
       const c = currentAnalysis.company;
-      holdings.push({
-        ticker: c.ticker,
-        shares: 1,
-        avg_price: c.price,
-        current_price: c.price,
-        sector: c.sector || "General",
-        beta: 1.0
-      });
+      const existing = holdings.find(h => h.ticker === c.ticker);
+      if (existing) {
+        const totalCost = (existing.shares * existing.avg_price) + c.price;
+        existing.shares += 1;
+        existing.avg_price = totalCost / existing.shares;
+        existing.current_price = c.price;
+        existing.sector = c.sector || existing.sector;
+      } else {
+        holdings.push({
+          ticker: c.ticker,
+          shares: 1,
+          avg_price: c.price,
+          current_price: c.price,
+          sector: c.sector || "General",
+          beta: 1.0
+        });
+      }
       renderPortfolioTable();
       switchTab("portafolio");
       diagnosePortfolio();
     }
 
-    function manualAddHolding() {
+    async function manualAddHolding() {
       const ticker = document.getElementById("pTicker").value.trim().toUpperCase();
       const shares = parseFloat(document.getElementById("pShares").value);
-      const avg_price = parseFloat(document.getElementById("pAvgPrice").value);
-      const current_price = parseFloat(document.getElementById("pCurPrice").value);
-      const sector = document.getElementById("pSector").value.trim() || "General";
+      let avg_price = parseFloat(document.getElementById("pAvgPrice").value);
+      let sector = document.getElementById("pSector").value.trim();
+      if (!ticker || !shares || shares <= 0) return;
 
-      if (!ticker || !shares || !current_price) return;
-      holdings.push({ ticker, shares, avg_price: avg_price || current_price, current_price, sector, beta: 1.0 });
+      const btn = document.getElementById("addHoldBtn");
+      btn.textContent = "Extrayendo sector...";
+      let current_price = avg_price || 0;
+
+      try {
+        const res = await fetch(`${API_BASE_URL}/api/quotes?symbols=${encodeURIComponent(ticker)}`);
+        const data = await res.json();
+        const q = data.quotes && data.quotes[ticker];
+        if (q) {
+          if (q.price > 0) current_price = q.price;
+          if (!sector && q.sector) sector = q.sector;
+        }
+      } catch (e) {}
+
+      if (!avg_price) avg_price = current_price;
+      if (!sector) sector = "General";
+
+      holdings.push({ ticker, shares, avg_price, current_price, sector, beta: 1.0 });
+      document.getElementById("pTicker").value = "";
+      document.getElementById("pShares").value = "";
+      document.getElementById("pAvgPrice").value = "";
+      document.getElementById("pSector").value = "";
+      btn.textContent = "+ Agregar Posición";
+
       renderPortfolioTable();
       diagnosePortfolio();
+    }
+
+    async function refreshPortfolioPrices() {
+      if (!holdings.length) return;
+      const symbols = holdings.map(h => h.ticker).join(",");
+      try {
+        const res = await fetch(`${API_BASE_URL}/api/quotes?symbols=${encodeURIComponent(symbols)}`);
+        const data = await res.json();
+        holdings.forEach(h => {
+          const q = data.quotes && data.quotes[h.ticker];
+          if (q) {
+            if (q.price > 0) h.current_price = q.price;
+            if (q.sector && q.sector !== "General") h.sector = q.sector;
+          }
+        });
+        renderPortfolioTable();
+        diagnosePortfolio();
+      } catch (e) {}
     }
 
     function removeHolding(idx) {
@@ -520,24 +852,53 @@
           <div class="p-3 rounded-lg bg-blue-950/40 border border-blue-800/60 text-xs text-blue-200">
             ${r}
           </div>`).join("");
-      } catch (e) {
-        console.error(e);
-      }
+      } catch (e) {}
     }
 
-    function renderMarkets() {
+    // --- 5. BOLSAS DEL MUNDO CON COTIZACIÓN EN TIEMPO REAL ---
+    function renderMarkets(liveQuotes = {}) {
       document.getElementById("globalMarketsGrid").innerHTML = globalExchanges.map(g => `
         <div class="bg-gray-900 p-4 rounded-xl border border-gray-800">
           <h3 class="font-bold text-blue-400 text-sm">${g.region}</h3>
           <p class="text-xs text-gray-400 mt-1 mb-3">${g.markets}</p>
-          <div class="flex flex-wrap gap-2">
-            ${g.samples.map(sym => `
-              <button onclick="switchTab('analisis'); analyzeTicker('${sym}')"
-                class="px-2.5 py-1 rounded bg-gray-800 hover:bg-blue-600 text-xs font-semibold transition">
-                ${sym}
-              </button>`).join("")}
+          <div class="space-y-2">
+            ${g.samples.map(sym => {
+              const q = liveQuotes[sym];
+              const priceTxt = q && q.price > 0 ? `$${q.price.toFixed(2)}` : "Cargando...";
+              const chg = q ? q.change_pct : 0;
+              const chgColor = chg > 0 ? "text-emerald-400" : (chg < 0 ? "text-rose-400" : "text-gray-400");
+              const chgTxt = q && q.price > 0 ? `${chg >= 0 ? "+" : ""}${chg}%` : "";
+              return `
+                <button onclick="switchTab('analisis'); analyzeTicker('${sym}')"
+                  class="w-full px-3 py-2 rounded-lg bg-gray-950 hover:bg-gray-800 border border-gray-800 flex items-center justify-between text-xs transition">
+                  <span class="font-bold text-white">${sym}</span>
+                  <span class="flex items-center gap-2">
+                    <span class="text-gray-200 font-semibold">${priceTxt}</span>
+                    <span class="${chgColor} font-medium">${chgTxt}</span>
+                  </span>
+                </button>`;
+            }).join("")}
           </div>
         </div>`).join("");
+    }
+
+    async function loadGlobalQuotes() {
+      const allSyms = globalExchanges.flatMap(g => g.samples).join(",");
+      try {
+        const res = await fetch(`${API_BASE_URL}/api/quotes?symbols=${encodeURIComponent(allSyms)}`);
+        const data = await res.json();
+        if (data.quotes) renderMarkets(data.quotes);
+      } catch (e) {}
+    }
+
+    // --- 6. FORMATEO ORDENADO PARA EL ASESOR IA ---
+    function formatAdvisorMarkdown(rawText) {
+      let html = rawText
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+        .replace(/^### (.*$)/gim, '<h4 class="font-bold text-blue-400 text-xs uppercase tracking-wider mt-3 mb-1.5 border-b border-gray-800 pb-1">$1</h4>')
+        .replace(/\*\*(.*?)\*\*/g, '<strong class="text-white font-semibold">$1</strong>')
+        .replace(/^\- (.*$)/gim, '<li class="ml-4 list-disc text-gray-300 my-1">$1</li>');
+      return html.replace(/\n/g, "<br>");
     }
 
     async function sendChat() {
@@ -563,7 +924,7 @@
         });
         const data = await res.json();
         chatHistory.push({ role: "user", content: msg }, { role: "assistant", content: data.reply });
-        box.innerHTML += `<div class="bg-gray-900 border border-gray-800 rounded-xl p-3.5 max-w-2xl whitespace-pre-line">${data.reply}</div>`;
+        box.innerHTML += `<div class="bg-gray-900 border border-gray-800 rounded-xl p-4 max-w-3xl text-gray-200 leading-relaxed">${formatAdvisorMarkdown(data.reply)}</div>`;
         box.scrollTop = box.scrollHeight;
       } catch (e) {
         box.innerHTML += `<div class="bg-red-950/60 border border-red-800 rounded-xl p-3 text-xs text-red-200">Error al conectar con el asesor IA. Verifica que el backend esté activo.</div>`;
