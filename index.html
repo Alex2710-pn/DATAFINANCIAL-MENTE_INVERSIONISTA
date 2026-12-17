@@ -1122,14 +1122,41 @@
         </div>`).join("");
     }
 
-    async function loadGlobalQuotes() {
-      const allSyms = globalExchanges.flatMap(g => g.samples).join(",");
-      try {
-        const res = await fetch(`${API_BASE_URL}/api/quotes?symbols=${encodeURIComponent(allSyms)}`);
-        const data = await res.json();
-        if (data.quotes) renderMarkets(data.quotes);
-      } catch (e) {}
+  async function loadGlobalQuotes() {
+  const allSyms = globalExchanges.flatMap(g => g.samples).join(",");
+  const btn = document.querySelector('#tab-mercados button[onclick="loadGlobalQuotes()"]');
+  const originalBtnText = btn ? btn.innerHTML : "";
+
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = "↻ Actualizando...";
+  }
+
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/quotes?symbols=${encodeURIComponent(allSyms)}`);
+    if (!res.ok) {
+      throw new Error(`Error HTTP ${res.status} al consultar /api/quotes`);
     }
+
+    const data = await res.json();
+    const quotes = Array.isArray(data) ? data : (data.quotes || data.data || []);
+
+    if (Array.isArray(quotes) && quotes.length > 0) {
+      renderMarkets(quotes);
+    } else {
+      renderMarkets([]);
+    }
+  } catch (e) {
+    console.error("loadGlobalQuotes falló:", e);
+    renderMarkets([]);
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = originalBtnText;
+    }
+  }
+}
+
 
     function formatAdvisorMarkdown(rawText) {
       let html = rawText
