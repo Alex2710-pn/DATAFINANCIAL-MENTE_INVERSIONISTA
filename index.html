@@ -265,57 +265,81 @@
               <div>
                 <h2 class="text-lg font-bold text-white">Gestión y Diagnóstico de Portafolio (En la Nube)</h2>
                 <p class="text-xs text-gray-400">Tu portafolio queda guardado en tu cuenta personal para consultarlo desde cualquier dispositivo.</p>
+                <p id="pfSyncStatus" class="text-[11px] text-emerald-400/90 mt-1">Precios en vivo sincronizados con el mercado</p>
               </div>
               <div class="flex flex-wrap items-end gap-3">
                 <div>
                   <label class="block text-xs text-gray-400 mb-1">Tu Edad</label>
                   <input id="userAge" type="number" value="30" min="18" max="99" onchange="saveUserPortfolioToCloud()"
-                    class="w-20 bg-gray-900 border border-gray-700 rounded-lg px-3 py-1.5 text-sm" />
+                    class="w-20 bg-gray-900 border border-gray-700 rounded-lg px-3 py-1.5 text-sm text-white" />
                 </div>
                 <div>
                   <label class="block text-xs text-gray-400 mb-1">Perfil de Riesgo</label>
-                  <select id="riskProfile" onchange="saveUserPortfolioToCloud()" class="bg-gray-900 border border-gray-700 rounded-lg px-3 py-1.5 text-sm">
+                  <select id="riskProfile" onchange="saveUserPortfolioToCloud()" class="bg-gray-900 border border-gray-700 rounded-lg px-3 py-1.5 text-sm text-white">
                     <option value="conservador">Conservador</option>
                     <option value="moderado" selected>Moderado</option>
                     <option value="agresivo">Agresivo</option>
                   </select>
                 </div>
-                <button onclick="refreshPortfolioPrices()" class="bg-gray-800 hover:bg-gray-700 px-3.5 py-1.5 rounded-lg text-sm font-medium">
+                <button type="button" onclick="openInvestorProfileTest()" class="bg-purple-600/90 hover:bg-purple-500 px-3.5 py-1.5 rounded-lg text-sm font-medium text-white transition">
+                  Test Perfil IA
+                </button>
+                <button type="button" onclick="refreshPortfolioPrices()" class="bg-gray-800 hover:bg-gray-700 px-3.5 py-1.5 rounded-lg text-sm font-medium text-white transition">
                   ↻ Actualizar Precios y Sectores
                 </button>
-                <button onclick="diagnosePortfolio()" class="bg-blue-600 hover:bg-blue-500 px-4 py-1.5 rounded-lg text-sm font-semibold">
+                <button type="button" onclick="diagnosePortfolio()" class="bg-blue-600 hover:bg-blue-500 px-4 py-1.5 rounded-lg text-sm font-semibold text-white transition">
                   Diagnosticar
                 </button>
               </div>
             </div>
 
+            <!-- RESUMEN DE VALUACIÓN Y GANANCIA / PÉRDIDA (P&L) -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-5">
+              <div class="bg-gray-900/80 border border-gray-800 rounded-xl p-4">
+                <p class="text-xs text-gray-400">Valor Actual del Portafolio</p>
+                <p id="pfSummaryValue" class="text-2xl font-bold text-white mt-1">$0.00</p>
+              </div>
+              <div class="bg-gray-900/80 border border-gray-800 rounded-xl p-4">
+                <p class="text-xs text-gray-400">Capital Invertido (Costo)</p>
+                <p id="pfSummaryCost" class="text-2xl font-bold text-gray-200 mt-1">$0.00</p>
+              </div>
+              <div class="bg-gray-900/80 border border-gray-800 rounded-xl p-4">
+                <p class="text-xs text-gray-400">Ganancia / Pérdida Total (P&L)</p>
+                <p id="pfSummaryPnL" class="text-2xl font-bold text-gray-300 mt-1">$0.00 (0.00%)</p>
+              </div>
+            </div>
+
+            <!-- FORMULARIO PARA AGREGAR POSICIÓN -->
             <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 mb-4 bg-gray-900/70 p-3 rounded-lg border border-gray-800">
-              <input id="pTicker" placeholder="Ticker (ej. NVDA, SE)" class="bg-gray-950 border border-gray-700 rounded px-2.5 py-1.5 text-xs uppercase" />
-              <input id="pShares" type="number" step="any" placeholder="Títulos" class="bg-gray-950 border border-gray-700 rounded px-2.5 py-1.5 text-xs" />
-              <input id="pAvgPrice" type="number" step="any" placeholder="Costo Prom ($) (opcional)" class="bg-gray-950 border border-gray-700 rounded px-2.5 py-1.5 text-xs" />
-              <input id="pSector" placeholder="Sector (auto si lo dejas vacío)" class="bg-gray-950 border border-gray-700 rounded px-2.5 py-1.5 text-xs" />
-              <button onclick="manualAddHolding()" id="addHoldBtn" class="bg-emerald-600 hover:bg-emerald-500 rounded text-xs font-semibold py-1.5">
+              <input id="pTicker" placeholder="Ticker o nombre (ej. NVDA, MSFT)" class="bg-gray-950 border border-gray-700 rounded px-2.5 py-1.5 text-xs uppercase text-white" />
+              <input id="pShares" type="number" step="any" placeholder="Títulos" class="bg-gray-950 border border-gray-700 rounded px-2.5 py-1.5 text-xs text-white" />
+              <input id="pAvgPrice" type="number" step="any" placeholder="Costo Prom ($) (opcional)" class="bg-gray-950 border border-gray-700 rounded px-2.5 py-1.5 text-xs text-white" />
+              <input id="pSector" placeholder="Sector (auto si lo dejas vacío)" class="bg-gray-950 border border-gray-700 rounded px-2.5 py-1.5 text-xs text-white" />
+              <button type="button" onclick="manualAddHolding()" id="addHoldBtn" class="bg-emerald-600 hover:bg-emerald-500 rounded text-xs font-semibold py-1.5 text-white transition">
                 + Agregar Posición
               </button>
             </div>
 
+            <!-- TABLA DE POSICIONES CON LOGOS Y P&L -->
             <div class="overflow-x-auto">
               <table class="w-full text-left text-sm">
                 <thead class="text-xs text-gray-400 border-b border-gray-800">
                   <tr>
-                    <th class="py-2">Ticker</th>
-                    <th class="py-2">Títulos</th>
-                    <th class="py-2">Costo Prom.</th>
-                    <th class="py-2">Precio Actual</th>
-                    <th class="py-2">Valor Total</th>
-                    <th class="py-2">Sector</th>
-                    <th class="py-2 text-right">Operar / Editar</th>
+                    <th class="py-2.5 px-2">Emisora</th>
+                    <th class="py-2.5 px-2 text-right">Títulos</th>
+                    <th class="py-2.5 px-2 text-right">Costo Prom.</th>
+                    <th class="py-2.5 px-2 text-right">Precio Actual</th>
+                    <th class="py-2.5 px-2 text-right">Valor Total</th>
+                    <th class="py-2.5 px-2 text-right">Ganancia / Pérdida</th>
+                    <th class="py-2.5 px-2">Sector</th>
+                    <th class="py-2.5 px-2 text-right">Operar / Editar</th>
                   </tr>
                 </thead>
                 <tbody id="portfolioBody" class="divide-y divide-gray-800/70"></tbody>
               </table>
             </div>
 
+            <!-- DIAGNÓSTICO Y RECOMENDACIONES -->
             <div id="portfolioDiagnosisBox" class="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
             <div id="portfolioRecs" class="mt-4 space-y-2"></div>
           </div>
