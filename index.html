@@ -1344,40 +1344,74 @@ function updatePortfolioSummary(totalCost, totalValue) {
     }
 
     initAuth();
-    async function editHolding(index) {
+    function editHolding(index) {
   const item = holdings[index];
   if (!item) return;
 
-  const newSharesStr = prompt(`Títulos para ${item.ticker}:`, item.shares ?? 0);
-  if (newSharesStr === null) return;
-  const newShares = Number(newSharesStr);
+  document.getElementById("editHoldingIndex").value = index;
+  document.getElementById("editTickerDisplay").value = (item.ticker || "").toUpperCase();
+  document.getElementById("editModalSubtitle").textContent = item.company_name || "Actualiza todos los datos en un solo paso";
+  document.getElementById("editSharesInput").value = item.shares ?? 0;
+  document.getElementById("editAvgPriceInput").value = item.avg_price ?? 0;
+  document.getElementById("editSectorInput").value = item.sector || "General";
 
-  const newAvgStr = prompt(`Costo promedio ($) para ${item.ticker}:`, item.avg_price ?? 0);
-  if (newAvgStr === null) return;
-  const newAvg = Number(newAvgStr);
+  const modal = document.getElementById("editHoldingModal");
+  modal.classList.remove("hidden");
+  modal.classList.add("flex");
+}
 
-  const newSectorStr = prompt(`Sector para ${item.ticker}:`, item.sector || "General");
-  if (newSectorStr === null) return;
+function closeEditHoldingModal() {
+  const modal = document.getElementById("editHoldingModal");
+  if (!modal) return;
+  modal.classList.add("hidden");
+  modal.classList.remove("flex");
+}
+
+async function saveEditedHolding() {
+  const idx = Number(document.getElementById("editHoldingIndex").value);
+  const item = holdings[idx];
+  if (!item) return;
+
+  const newShares = Number(document.getElementById("editSharesInput").value);
+  const newAvg = Number(document.getElementById("editAvgPriceInput").value);
+  const newSector = (document.getElementById("editSectorInput").value || "").trim() || "General";
 
   if (isNaN(newShares) || newShares < 0 || isNaN(newAvg) || newAvg < 0) {
-    alert("Ingresa valores numéricos válidos.");
+    alert("Ingresa valores numéricos válidos en títulos y costo promedio.");
     return;
   }
 
-  if (newShares === 0) {
-    holdings.splice(index, 1);
-  } else {
-    holdings[index] = {
-      ...item,
-      shares: newShares,
-      avg_price: newAvg,
-      sector: (newSectorStr || "").trim() || "General"
-    };
+  const btn = document.getElementById("saveEditHoldingBtn");
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "Guardando...";
   }
 
-  renderPortfolioTable();
-  if (typeof saveUserPortfolioToCloud === "function") await saveUserPortfolioToCloud();
-  if (typeof diagnosePortfolio === "function") diagnosePortfolio();
+  try {
+    if (newShares === 0) {
+      holdings.splice(idx, 1);
+    } else {
+      holdings[idx] = {
+        ...item,
+        shares: newShares,
+        avg_price: newAvg,
+        sector: newSector
+      };
+    }
+
+    renderPortfolioTable();
+    if (typeof saveUserPortfolioToCloud === "function") await saveUserPortfolioToCloud();
+    if (typeof diagnosePortfolio === "function") diagnosePortfolio();
+    closeEditHoldingModal();
+  } catch (err) {
+    console.error("Error al guardar cambios de la posición:", err);
+    alert("No se pudieron guardar los cambios.");
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = "Guardar Cambios";
+    }
+  }
 }
 
 async function deleteHolding(index) {
@@ -1392,6 +1426,61 @@ async function deleteHolding(index) {
   if (typeof diagnosePortfolio === "function") diagnosePortfolio();
 }
 
+
   </script>
+<!-- MODAL FLOTANTE PARA EDITAR POSICIÓN EN UN SOLO PASO -->
+<div id="editHoldingModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-xs p-4">
+  <div class="w-full max-w-md bg-gray-900 border border-gray-700 rounded-2xl p-6 shadow-2xl space-y-4">
+    <div class="flex items-center justify-between border-b border-gray-800 pb-3">
+      <div>
+        <h3 class="text-base font-bold text-white">Editar Posición</h3>
+        <p id="editModalSubtitle" class="text-xs text-gray-400">Actualiza todos los datos en un solo paso</p>
+      </div>
+      <button type="button" onclick="closeEditHoldingModal()" class="text-gray-400 hover:text-white text-lg leading-none px-2">
+        ✕
+      </button>
+    </div>
+
+    <input type="hidden" id="editHoldingIndex" />
+
+    <div class="space-y-3">
+      <div>
+        <label class="block text-xs text-gray-400 mb-1">Emisora (Ticker)</label>
+        <input id="editTickerDisplay" type="text" disabled
+          class="w-full bg-gray-950/70 border border-gray-800 rounded-lg px-3 py-2 text-sm text-gray-300 font-semibold" />
+      </div>
+
+      <div>
+        <label class="block text-xs text-gray-400 mb-1">Títulos</label>
+        <input id="editSharesInput" type="number" step="any" min="0"
+          class="w-full bg-gray-950 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500" />
+      </div>
+
+      <div>
+        <label class="block text-xs text-gray-400 mb-1">Costo Promedio ($)</label>
+        <input id="editAvgPriceInput" type="number" step="any" min="0"
+          class="w-full bg-gray-950 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500" />
+      </div>
+
+      <div>
+        <label class="block text-xs text-gray-400 mb-1">Sector</label>
+        <input id="editSectorInput" type="text" placeholder="Ej. Technology, Financials, Real Estate"
+          class="w-full bg-gray-950 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500" />
+      </div>
+    </div>
+
+    <div class="flex items-center justify-end gap-2 pt-3 border-t border-gray-800">
+      <button type="button" onclick="closeEditHoldingModal()"
+        class="px-4 py-2 rounded-lg text-xs font-medium bg-gray-800 hover:bg-gray-700 text-gray-200 transition">
+        Cancelar
+      </button>
+      <button type="button" id="saveEditHoldingBtn" onclick="saveEditedHolding()"
+        class="px-4 py-2 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white transition">
+        Guardar Cambios
+      </button>
+    </div>
+  </div>
+</div>
+
 </body>
 </html>
