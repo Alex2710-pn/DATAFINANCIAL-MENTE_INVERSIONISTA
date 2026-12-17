@@ -1053,24 +1053,145 @@
       diagnosePortfolio();
     }
 
-    async function refreshPortfolioPrices() {
-      if (!holdings.length) return;
-      const symbols = holdings.map(h => h.ticker).join(",");
-      try {
-        const res = await fetch(`${API_BASE_URL}/api/quotes?symbols=${encodeURIComponent(symbols)}`);
-        const data = await res.json();
-        holdings.forEach(h => {
-          const q = data.quotes && data.quotes[h.ticker];
-          if (q) {
-            if (q.price > 0) h.current_price = q.price;
-            if (q.sector && q.sector !== "General") h.sector = q.sector;
-          }
-        });
-        renderPortfolioTable();
-        await saveUserPortfolioToCloud();
-        diagnosePortfolio();
-      } catch (e) {}
+    function getCompanyLogoUrl(symbol) {
+  const cleanSym = (symbol || "").trim().toUpperCase();
+  return `https://assets.parqet.com/logos/symbol/${cleanSym}?format=png`;
+}
+
+async function refreshPortfolioPrices() {
+  if (!Array.isArray(holdings) || !holdings.length) return;
+
+  const symbols = [...new Set(
+    holdings.map(h => (h.ticker || "").trim().toUpperCase()).filter(Boolean)
+  )];
+
+  const statusEl = document.getElementById("pfSyncStatus");
+  if (statusEl) statusEl.textContent = "Actualizando precios en vivo...";
+
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/quotes?symbols=${encodeURIComponent(symbols.join(","))}`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+
+    holdings.forEach(h => {
+      const sym = (h.ticker || "").trim().toUpperCase();
+      const q = data.quotes && (data.quotes[sym] || data.quotes[h.ticker]);
+      if (q) {
+        if (Number(q.price) > 0) h.current_price = Number(q.price);
+        if (q.sector && q.sector !== "General") h.sector = q.sector;
+        if (q.name) h.company_name = q.name;
+        if (q.change_pct !== undefined) h.change_pct = Number(q.change_pct);
+      }
+    });
+
+    renderPortfolioTable();
+    await saveUserPortfolioToCloud();
+    if (typeof diagnosePortfolio === "function") diagnosePortfolio();
+
+    if (statusEl) {
+      const now = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      statusEl.textContent = `Precios actualizados a las ${now}`;
     }
+  } catch (e) {
+    console.error("Error al actualizar precios del portafolio:", e);
+    if (statusEl) statusEl.textContent = "No se pudieron actualizar algunos precios en vivo.";
+    renderPortfolioTable();
+  }
+}
+
+function renderPortfolioTable() {
+  const tbody = document.getElementById("portfolioBody");
+  if (!tbody) return;
+
+  if (!Array.isArray(holdings) || !holdings.length) {
+    tbody.innerHTML = `
+      <tr>
+        <td colspan="8" class="py-8 text-center text-gray-400 text-xs">
+          Aún no tienes posiciones en tu portafolio. Agrega una acción arriba para comenzar.
+        </td>
+      </tr>`;
+    updatePortfolioSummary(0, 0);
+    return;
+  }
+
+  let totalCost = 0;
+  let totalValue = 0;
+
+  tbody.innerHTML = holdings.map((h, idx) => {
+    const sym = (h.ticker || "").trim().toUpperCase();
+    const shares = Number(h.shares ?? h.qty ?? 0);
+    const avgPrice = Number(h.avg_price ?? h.avgPrice ?? h.current_price ?? 0);
+    const currentPrice = Number(h.current_price ?? avgPrice);
+
+    const cost = shares * avgPrice;
+    const value = shares * currentPrice;
+    const pnl = value - cost;
+    const pnlPct = cost > 0 ? (pnl / cost) * 100 : 0;
+
+    totalCost += cost;
+    totalValue += value;
+
+    const pnlColor = pnl > 0 ? "text-emerald-400" : pnl < 0 ? "text-rose-400" : "text-gray-300";
+    const sign = pnl > 0 ? "+" : "";
+    const initials = sym.replace(".MX", "").replace(".PA", "").slice(0, 2);
+    const logoUrl = getCompanyLogoUrl(sym);
+
+    return `
+      <tr class="hover:bg-gray-800/40 transition">
+        <td class="py-2.5 px-2">
+          <div class="flex items-center gap-2.5">
+            <img
+              src="${logoUrl}"
+              alt="${sym}"
+              onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+              class="w-7 h-7 rounded-full object-contain bg-white p-0.5 shrink-0"
+            />
+            <div style="display:none;" class="w-7 h-7 rounded-full bg-blue-600/30 border border-blue-500/40 text-blue-300 text-[11px] font-bold items-center justify-center shrink-0">
+              ${initials}
+            </div>
+            <div>
+              <div class="font-semibold text-white cursor-pointer hover:text-blue-400" onclick="analyzeSymbol('${sym}')">${sym}</div>
+              <div class="text-[11px] text-gray-400 truncate max-w-[140px]">${h.company_name || ""}</div>
+            </div>
+          </div>
+        </td>
+        <td class="py-2.5 px-2 text-right text-gray-200">${shares}</td>
+        <td class="py-2.5 px-2 text-right text-gray-300">$${avgPrice.toFixed(2)}</td>
+        <td class="py-2.5 px-2 text-right font-medium text-white">$${currentPrice.toFixed(2)}</td>
+        <td class="py-2.5 px-2 text-right font-semibold text-white">$${value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+        <td class="py-2.5 px-2 text-right font-semibold ${pnlColor}">
+          <div>${sign}$${pnl.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+          <div class="text-[11px]">(${sign}${pnlPct.toFixed(2)}%)</div>
+        </td>
+        <td class="py-2.5 px-2 text-gray-300 text-xs">${h.sector || "General"}</td>
+        <td class="py-2.5 px-2 text-right space-x-2">
+          <button type="button" onclick="editHolding(${idx})" class="text-xs text-blue-400 hover:text-blue-300">Editar</button>
+          <button type="button" onclick="deleteHolding(${idx})" class="text-xs text-rose-400 hover:text-rose-300">Borrar</button>
+        </td>
+      </tr>
+    `;
+  }).join("");
+
+  updatePortfolioSummary(totalCost, totalValue);
+}
+
+function updatePortfolioSummary(totalCost, totalValue) {
+  const valEl = document.getElementById("pfSummaryValue");
+  const costEl = document.getElementById("pfSummaryCost");
+  const pnlEl = document.getElementById("pfSummaryPnL");
+  if (!valEl || !costEl || !pnlEl) return;
+
+  const pnl = totalValue - totalCost;
+  const pnlPct = totalCost > 0 ? (pnl / totalCost) * 100 : 0;
+  const sign = pnl > 0 ? "+" : "";
+  const color = pnl > 0 ? "text-emerald-400" : pnl < 0 ? "text-rose-400" : "text-gray-300";
+
+  valEl.textContent = `$${totalValue.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  costEl.textContent = `$${totalCost.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  pnlEl.textContent = `${sign}$${pnl.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} (${sign}${pnlPct.toFixed(2)}%)`;
+  pnlEl.className = `text-2xl font-bold mt-1 ${color}`;
+}
+
 
     async function removeHolding(idx) {
       holdings.splice(idx, 1);
