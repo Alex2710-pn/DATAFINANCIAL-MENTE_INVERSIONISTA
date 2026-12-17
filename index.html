@@ -1344,6 +1344,54 @@ function updatePortfolioSummary(totalCost, totalValue) {
     }
 
     initAuth();
+    async function editHolding(index) {
+  const item = holdings[index];
+  if (!item) return;
+
+  const newSharesStr = prompt(`Títulos para ${item.ticker}:`, item.shares ?? 0);
+  if (newSharesStr === null) return;
+  const newShares = Number(newSharesStr);
+
+  const newAvgStr = prompt(`Costo promedio ($) para ${item.ticker}:`, item.avg_price ?? 0);
+  if (newAvgStr === null) return;
+  const newAvg = Number(newAvgStr);
+
+  const newSectorStr = prompt(`Sector para ${item.ticker}:`, item.sector || "General");
+  if (newSectorStr === null) return;
+
+  if (isNaN(newShares) || newShares < 0 || isNaN(newAvg) || newAvg < 0) {
+    alert("Ingresa valores numéricos válidos.");
+    return;
+  }
+
+  if (newShares === 0) {
+    holdings.splice(index, 1);
+  } else {
+    holdings[index] = {
+      ...item,
+      shares: newShares,
+      avg_price: newAvg,
+      sector: (newSectorStr || "").trim() || "General"
+    };
+  }
+
+  renderPortfolioTable();
+  if (typeof saveUserPortfolioToCloud === "function") await saveUserPortfolioToCloud();
+  if (typeof diagnosePortfolio === "function") diagnosePortfolio();
+}
+
+async function deleteHolding(index) {
+  const item = holdings[index];
+  if (!item) return;
+
+  if (!confirm(`¿Eliminar ${item.ticker} de tu portafolio?`)) return;
+
+  holdings.splice(index, 1);
+  renderPortfolioTable();
+  if (typeof saveUserPortfolioToCloud === "function") await saveUserPortfolioToCloud();
+  if (typeof diagnosePortfolio === "function") diagnosePortfolio();
+}
+
   </script>
 </body>
 </html>
