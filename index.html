@@ -1425,6 +1425,140 @@ async function deleteHolding(index) {
   if (typeof saveUserPortfolioToCloud === "function") await saveUserPortfolioToCloud();
   if (typeof diagnosePortfolio === "function") diagnosePortfolio();
 }
+let investorTestHistory = [];
+let currentTestQuestion = "";
+
+function openInvestorProfileTest() {
+  investorTestHistory = [];
+  currentTestQuestion = "";
+  const modal = document.getElementById("investorTestModal");
+  modal.classList.remove("hidden");
+  modal.classList.add("flex");
+  fetchNextInvestorQuestion();
+}
+
+function closeInvestorProfileTest() {
+  const modal = document.getElementById("investorTestModal");
+  if (!modal) return;
+  modal.classList.add("hidden");
+  modal.classList.remove("flex");
+}
+
+function buildPortfolioSummaryForAI() {
+  if (!Array.isArray(holdings) || !holdings.length) return "Sin posiciones aún.";
+  return holdings
+    .map(h => `${h.ticker} (${h.shares} títulos, sector: ${h.sector || "General"})`)
+    .join(", ");
+}
+
+async function fetchNextInvestorQuestion() {
+  const body = document.getElementById("investorTestBody");
+  const progressText = document.getElementById("testProgressText");
+  const progressBar = document.getElementById("testProgressBar");
+  const age = Number(document.getElementById("userAge")?.value || 30);
+
+  if (body) {
+    body.innerHTML = `<div class="text-center py-10 text-sm text-gray-400 animate-pulse">La IA está preparando tu siguiente pregunta...</div>`;
+  }
+
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/investor-test/next`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        age,
+        history: investorTestHistory,
+        portfolio_summary: buildPortfolioSummaryForAI()
+      })
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+
+    if (data.status === "in_progress") {
+      currentTestQuestion = data.question;
+      const pct = Math.round(((data.question_number - 1) / data.total_questions) * 100);
+      if (progressText) progressText.textContent = `Pregunta ${data.question_number} de ${data.total_questions}`;
+      if (progressBar) progressBar.style.width = `${Math.max(15, pct)}%`;
+
+      body.innerHTML = `
+        <p class="text-sm font-medium text-white leading-relaxed">${data.question}</p>
+        <div class="space-y-2 pt-2">
+          ${(data.options || []).map(opt => `
+            <button type="button" onclick="submitInvestorAnswer(${JSON.stringify(opt).replace(/"/g, '&quot;')})"
+              class="w-full text-left px-4 py-2.5 rounded-xl bg-gray-950 hover:bg-purple-600/20 border border-gray-800 hover:border-purple-500 text-xs sm:text-sm text-gray-200 transition">
+              ${opt}
+            </button>
+          `).join("")}
+        </div>
+      `;
+    } else if (data.status === "completed") {
+      if (progressText) progressText.textContent = "Perfil determinado con éxito";
+      if (progressBar) progressBar.style.width = "100%";
+
+      const badgeColor =
+        data.profile === "agresivo"
+          ? "bg-rose-500/20 text-rose-300 border-rose-500/40"
+          : data.profile === "conservador"
+          ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/40"
+          : "bg-blue-500/20 text-blue-300 border-blue-500/40";
+
+      body.innerHTML = `
+        <div class="space-y-4">
+          <div class="p-4 rounded-xl border ${badgeColor}">
+            <p class="text-[11px] uppercase tracking-wider font-semibold opacity-80">Tu Perfil Sugerido</p>
+            <h4 class="text-lg font-bold mt-0.5">${data.title || data.profile}</h4>
+            <p class="text-xs mt-2 opacity-90">
+              Asignación objetivo: <strong>${data.equity_pct}% Renta Variable</strong> · <strong>${data.fixed_income_pct}% Renta Fija</strong>
+            </p>
+          </div>
+          <p class="text-xs sm:text-sm text-gray-300 leading-relaxed">${data.recommendation}</p>
+          <ul class="space-y-1.5 text-xs text-gray-300 list-disc list-inside">
+            ${(data.next_steps || []).map(step => `<li>${step}</li>`).join("")}
+          </ul>
+          <div class="flex items-center justify-end gap-2 pt-3 border-t border-gray-800">
+            <button type="button" onclick="closeInvestorProfileTest()"
+              class="px-4 py-2 rounded-lg text-xs font-medium bg-gray-800 hover:bg-gray-700 text-gray-200">
+              Cerrar
+            </button>
+            <button type="button" onclick="applyDetectedProfile('${data.profile}')"
+              class="px-4 py-2 rounded-lg text-xs font-semibold bg-purple-600 hover:bg-purple-500 text-white">
+              Aplicar a mi Portafolio
+            </button>
+          </div>
+        </div>
+      `;
+    }
+  } catch (err) {
+    console.error("Error en Test Perfil IA:", err);
+    if (body) {
+      body.innerHTML = `
+        <div class="text-center py-6 space-y-3">
+          <p class="text-sm text-rose-400">No se pudo conectar con el servidor de IA.</p>
+          <button type="button" onclick="fetchNextInvestorQuestion()" class="px-4 py-2 rounded-lg text-xs font-semibold bg-blue-600 text-white">
+            Reintentar
+          </button>
+        </div>`;
+    }
+  }
+}
+
+function submitInvestorAnswer(answer) {
+  investorTestHistory.push({
+    question: currentTestQuestion,
+    answer
+  });
+  fetchNextInvestorQuestion();
+}
+
+async function applyDetectedProfile(profile) {
+  const select = document.getElementById("riskProfile");
+  if (select && ["conservador", "moderado", "agresivo"].includes(profile)) {
+    select.value = profile;
+  }
+  if (typeof saveUserPortfolioToCloud === "function") await saveUserPortfolioToCloud();
+  if (typeof diagnosePortfolio === "function") diagnosePortfolio();
+  closeInvestorProfileTest();
+}
 
 
   </script>
@@ -1479,6 +1613,29 @@ async function deleteHolding(index) {
         Guardar Cambios
       </button>
     </div>
+  </div>
+</div>
+
+<!-- MODAL FLOTANTE: TEST ADAPTATIVO DE PERFIL CON IA -->
+<div id="investorTestModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-xs p-4">
+  <div class="w-full max-w-lg bg-gray-900 border border-gray-700 rounded-2xl p-6 shadow-2xl space-y-4">
+    <div class="flex items-center justify-between border-b border-gray-800 pb-3">
+      <div>
+        <h3 class="text-base font-bold text-white">Test de Perfil de Inversionista (IA)</h3>
+        <p id="testProgressText" class="text-xs text-purple-400">Analizando tus respuestas de forma adaptativa</p>
+      </div>
+      <button type="button" onclick="closeInvestorProfileTest()" class="text-gray-400 hover:text-white text-lg leading-none px-2">
+        ✕
+      </button>
+    </div>
+
+    <!-- Barra de progreso -->
+    <div class="w-full bg-gray-800 rounded-full h-1.5 overflow-hidden">
+      <div id="testProgressBar" class="bg-purple-500 h-1.5 rounded-full transition-all duration-300" style="width: 10%;"></div>
+    </div>
+
+    <!-- Contenedor dinámico de pregunta / resultado -->
+    <div id="investorTestBody" class="min-h-[180px] flex flex-col justify-center space-y-4"></div>
   </div>
 </div>
 
